@@ -13,7 +13,6 @@ export function setupHero() {
   const title = hero.querySelector('h1')!;
   const modifier = hero.querySelector<HTMLElement>('[data-hero-modifier]')!;
   const art = hero.querySelector<HTMLElement>('.hero__art')!;
-  const pause = hero.querySelector<HTMLButtonElement>('[data-hero-pause]')!;
   const phrase =
     HERO_PHRASES[Math.floor(Math.random() * HERO_PHRASES.length)] ?? HERO_PHRASES[0];
   title.setAttribute('aria-label', phrase.label);
@@ -36,7 +35,8 @@ export function setupHero() {
   });
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = selected >= 0;
+  // Arriving from the gallery's "Show on the homepage" holds that illustration.
+  const paused = selected >= 0;
   let timer: number | undefined;
   let inView = true;
   const stop = () => {
@@ -45,10 +45,6 @@ export function setupHero() {
   const schedule = () => {
     stop();
     if (signal.aborted) return;
-    const label = paused ? 'Resume illustrations' : 'Pause illustrations';
-    pause.setAttribute('aria-label', label);
-    pause.title = label;
-    pause.setAttribute('aria-pressed', String(paused));
     const { interval: normal, reducedInterval } = labValues();
     const interval = motion.matches ? reducedInterval : normal;
     hero.dataset.rotationInterval = String(interval);
@@ -59,14 +55,6 @@ export function setupHero() {
       schedule();
     }, interval * 1000);
   };
-  pause.addEventListener(
-    'click',
-    () => {
-      paused = !paused;
-      schedule();
-    },
-    { signal },
-  );
   motion.addEventListener('change', schedule, { signal });
   document.addEventListener('visibilitychange', schedule, { signal });
   const visibility = new IntersectionObserver(([entry]) => {

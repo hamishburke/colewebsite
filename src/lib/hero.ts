@@ -17,4 +17,7 @@ export const HERO_ILLUSTRATIONS = Object.entries(
   .map(([path, url]) => ({ id: path.split('/').pop()!.replace('.svg', ''), url }));
 
 export const HERO_ARTWORK = HERO_ILLUSTRATIONS.map(({ url }) => url);
+
+/** `hero_3` is served at /illustrations/3. */
+export const illustrationSlug = (id: string) => id.replace(/^hero_/, '');
 export const HERO_ROTATION = { interval: 0.3, reducedInterval: 1 } as const;

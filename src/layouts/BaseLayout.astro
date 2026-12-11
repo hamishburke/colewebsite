@@ -57,7 +57,6 @@ const labStyle = Object.entries(labCustomProperties(LAB_DEFAULTS))
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script src="/scripts/gallery-preference.js" is:inline></script>
     {LAB_ENABLED && <script src="/scripts/lab-preference.js" is:inline />}
     <ClientRouter />
     <title>{seo.title}</title>
@@ -105,11 +104,8 @@ const labStyle = Object.entries(labCustomProperties(LAB_DEFAULTS))
 <script>
   import { applyLab } from '~/lib/lab/state';
   import { setupPanelNavigation } from '~/lib/navigation';
-  import { setupIllustrationGallery } from '~/lib/illustration-gallery';
   import { setupSmoothScroll } from '~/lib/scroll';
   setupPanelNavigation();
-  document.addEventListener('astro:after-swap', setupIllustrationGallery);
-  document.addEventListener('astro:page-load', setupIllustrationGallery);
   setupSmoothScroll();
   applyLab();
   document.addEventListener('astro:after-swap', () => applyLab());

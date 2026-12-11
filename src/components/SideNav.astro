@@ -1,0 +1,135 @@
+---
+/*
+ * A line menu: one rule per section, with its label revealed on hover or focus.
+ * Modelled on the Framer "line menu" Cole pointed at, and larger than it, because
+ * he found that one too subtle. Hidden while the hero is on screen.
+ */
+const items = [
+  { id: 'hero', label: 'Home' },
+  { id: 'coming-soon', label: 'Coming soon' },
+  { id: 'contact', label: 'Contact me' },
+];
+---
+
+<nav class="side-nav" aria-label="Sections" data-side-nav>
+  <ul class="bare">
+    {
+      items.map(({ id, label }) => (
+        <li>
+          <a href={`#${id}`} data-side-nav-link={id}>
+            <span class="side-nav__label">{label}</span>
+            <span class="side-nav__line" aria-hidden="true" />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  function setupSideNav() {
+    const nav = document.querySelector<HTMLElement>('[data-side-nav]');
+    if (!nav || nav.dataset.ready) return;
+    nav.dataset.ready = '';
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-side-nav-link]')];
+    const sections = links
+      .map((link) => document.getElementById(link.dataset.sideNavLink!))
+      .filter((section): section is HTMLElement => !!section);
+    const visible = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          visible.set(entry.target.id, entry.intersectionRatio);
+        // The section filling most of the screen is the current one.
+        const [current] = [...visible].sort((a, b) => b[1] - a[1])[0] ?? [];
+        links.forEach((link) => {
+          if (link.dataset.sideNavLink === current)
+            link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+        nav.dataset.onHero = String(current === 'hero');
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    sections.forEach((section) => observer.observe(section));
+    document.addEventListener('astro:before-swap', () => observer.disconnect(), {
+      once: true,
+    });
+  }
+  document.addEventListener('astro:page-load', setupSideNav);
+</script>
+
+<style>
+  .side-nav {
+    position: fixed;
+    z-index: 5;
+    top: 50%;
+    right: 1.5rem;
+    transform: translateY(-50%);
+    transition: opacity 300ms ease;
+  }
+  .side-nav[data-on-hero='true'],
+  .side-nav:not([data-on-hero]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .side-nav ul {
+    display: grid;
+    gap: 1.1rem;
+    justify-items: end;
+  }
+  .side-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.35rem 0;
+    color: var(--lab-ink, #262626);
+    font: 600 0.95rem/1 var(--display-font, Arial, sans-serif);
+    letter-spacing: var(--lab-display-tracking, -0.02em);
+    text-transform: uppercase;
+  }
+  .side-nav__line {
+    width: 2.25rem;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.35;
+    transition:
+      width 250ms ease,
+      opacity 250ms ease;
+  }
+  .side-nav__label {
+    opacity: 0;
+    transform: translateX(0.5rem);
+    transition:
+      opacity 250ms ease,
+      transform 250ms ease;
+  }
+  .side-nav a[aria-current] .side-nav__line {
+    width: 3.5rem;
+    opacity: 1;
+  }
+  /* Hovering the menu reveals every label, so the whole menu reads at once. */
+  .side-nav:hover .side-nav__label,
+  .side-nav:focus-within .side-nav__label {
+    opacity: 1;
+    transform: none;
+  }
+  .side-nav a:hover .side-nav__line,
+  .side-nav a:focus-visible .side-nav__line {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .side-nav {
+      right: 0.75rem;
+    }
+    .side-nav__line {
+      width: 1.5rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .side-nav,
+    .side-nav * {
+      transition: none;
+    }
+  }
+</style>

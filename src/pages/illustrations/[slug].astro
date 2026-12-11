@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import IllustrationGallery from '~/components/IllustrationGallery.astro';
+import { HERO_ILLUSTRATIONS, illustrationSlug } from '~/lib/hero';
+
+/*
+ * A page per illustration, so each has a URL that can be shared and indexed. It
+ * is the grid with the lightbox already open; on the grid itself the same URL
+ * is reached by pushState, without loading this page.
+ */
+export const getStaticPaths = (() =>
+  HERO_ILLUSTRATIONS.map(({ id }, index) => ({
+    params: { slug: illustrationSlug(id) },
+    props: { number: String(index + 1).padStart(2, '0') },
+  }))) satisfies GetStaticPaths;
+
+const { slug } = Astro.params;
+const { number } = Astro.props;
+---
+
+<BaseLayout
+  title={`Illustration ${number}`}
+  path={`/illustrations/${slug}`}
+  description={`Illustration ${number} by Cole Anderson.`}
+>
+  <IllustrationGallery open={slug} />
+</BaseLayout>

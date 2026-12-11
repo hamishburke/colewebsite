@@ -2,7 +2,6 @@
 import { HERO_ARTWORK, HERO_PHRASES } from '~/lib/hero';
 import SiteLab from '~/components/SiteLab.astro';
 import { LAB_ENABLED } from '~/lib/lab/controls';
-import Icon from '~/components/Icon.astro';
 
 const initialPhrase = HERO_PHRASES[0];
 ---
@@ -24,17 +23,6 @@ const initialPhrase = HERO_PHRASES[0];
     <span aria-hidden="true" data-hero-modifier>{initialPhrase.modifier}</span>
     <span aria-hidden="true">human</span>
   </h1>
-  <button
-    class="hero__pause icon-control"
-    type="button"
-    data-hero-pause
-    aria-pressed="false"
-    aria-label="Pause illustrations"
-    title="Pause illustrations"
-  >
-    <span class="hero__pause-icon"><Icon name="pause" /></span>
-    <span class="hero__play-icon"><Icon name="play" /></span>
-  </button>
 </section>
 {LAB_ENABLED && <SiteLab />}
 
@@ -73,19 +61,6 @@ const initialPhrase = HERO_PHRASES[0];
     inset: 0;
     background: var(--lab-illustration, #0f5c8c);
   }
-  .hero__pause {
-    position: absolute;
-    left: calc(100% - var(--lab-hero-art-width, 33%) / 2);
-    bottom: 9%;
-    transform: translateX(-50%);
-  }
-  .hero__play-icon,
-  .hero__pause[aria-pressed='true'] .hero__pause-icon {
-    display: none;
-  }
-  .hero__pause[aria-pressed='true'] .hero__play-icon {
-    display: block;
-  }
   .hero__art-window:focus-visible {
     outline: 2px solid var(--lab-accent, #0f5c8c);
     outline-offset: -3px;
@@ -114,10 +89,6 @@ const initialPhrase = HERO_PHRASES[0];
     text-wrap: var(--lab-hero-text-wrap, wrap);
   }
   @media (max-aspect-ratio: 1/1) {
-    .hero__pause {
-      left: 50%;
-      bottom: 40%;
-    }
     .hero__art-window {
       inset: 0 0 39%;
     }
