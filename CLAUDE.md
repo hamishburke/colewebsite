@@ -100,6 +100,7 @@ CONTENTFUL_MANAGEMENT_TOKEN     # migrations only
 REQUIRE_CMS_CONTENT             # 'true' fails the build on placeholder content
 PUBLIC_SITE_URL                 # canonical origin for this build
 PUBLIC_NOINDEX                  # 'true' noindexes every page (test only)
+PUBLIC_COMING_SOON              # 'true' builds the coming-soon site (prod default)
 ```
 
 ## The domain

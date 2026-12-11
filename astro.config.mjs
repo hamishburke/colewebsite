@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { isLiveRoute } from './src/lib/live-routes';
 
 /**
  * The canonical origin differs per environment, so the build reads it rather
@@ -54,13 +55,24 @@ function inspectorMode() {
 }
 
 const isPreview = process.env.CONTENTFUL_USE_PREVIEW === 'true';
+const comingSoon = process.env.PUBLIC_COMING_SOON === 'true';
 
 export default defineConfig({
   site,
   output: 'static',
   // Emits /about/index.html, which the CloudFront rewrite function expects.
   build: { format: 'directory' },
-  integrations: [sitemap(), ...(isPreview ? [inspectorMode()] : [])],
+  integrations: [
+    // Hidden routes still emit a redirect page, which the sitemap would list.
+    // /config is noindex, and a sitemap listing a noindexed page is a mixed signal.
+    sitemap({
+      filter: (page) => {
+        const { pathname } = new URL(page);
+        return isLiveRoute(pathname, comingSoon) && !pathname.startsWith('/config');
+      },
+    }),
+    ...(isPreview ? [inspectorMode()] : []),
+  ],
   vite: {
     plugins: [tailwindcss()],
     build: {

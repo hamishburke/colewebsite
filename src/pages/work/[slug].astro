@@ -5,9 +5,13 @@ import Icon from '~/components/Icon.astro';
 import { getProjects } from '~/lib/contentful';
 import { creativeWorkJsonLd } from '~/lib/seo';
 import { ROUTES } from '~/lib/site';
+import { COMING_SOON } from '~/lib/flags';
 import type { Project } from '~/lib/content-types';
 
 export const getStaticPaths = (async () => {
+  // getStaticPaths runs before middleware, so without this a coming-soon
+  // production build would still fetch projects and fail on an empty type.
+  if (COMING_SOON) return [];
   const projects = await getProjects();
 
   return projects.map((project, index) => ({
