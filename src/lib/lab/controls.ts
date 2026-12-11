@@ -132,7 +132,7 @@ export const LAB_CONTROLS = [
     min: 100,
     max: 900,
     step: 100,
-    default: 900,
+    default: 600,
     unit: '',
   },
   {
@@ -145,7 +145,7 @@ export const LAB_CONTROLS = [
     min: -0.5,
     max: 0.5,
     step: 0.005,
-    default: -0.045,
+    default: -0.04,
     unit: 'em',
   },
   {
@@ -156,7 +156,7 @@ export const LAB_CONTROLS = [
     group: 'Hero headline',
     label: 'Size',
     ...MULTIPLIER,
-    default: 1,
+    default: 1.35,
   },
   {
     kind: 'range',
@@ -169,7 +169,7 @@ export const LAB_CONTROLS = [
     min: 0.5,
     max: 3,
     step: 0.05,
-    default: 1,
+    default: 1.25,
     unit: '',
   },
   {
@@ -221,7 +221,7 @@ export const LAB_CONTROLS = [
     group: 'Section words',
     label: 'Size',
     ...MULTIPLIER,
-    default: 1,
+    default: 0.9,
   },
   {
     kind: 'swatch',
@@ -248,7 +248,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Illustrations',
-    default: 'accent',
+    default: 'accentWarm',
   },
   {
     kind: 'swatch',
@@ -276,7 +276,7 @@ export const LAB_CONTROLS = [
     group: 'Hero, landscape',
     label: 'Illustration column',
     ...PERCENT,
-    default: 33,
+    default: 55.5,
   },
   {
     kind: 'range',
@@ -286,7 +286,7 @@ export const LAB_CONTROLS = [
     group: 'Hero, landscape',
     label: 'Headline top and bottom margin',
     ...PERCENT,
-    default: 15.5,
+    default: 13,
   },
   {
     kind: 'range',
@@ -296,7 +296,7 @@ export const LAB_CONTROLS = [
     group: 'Hero, landscape',
     label: 'Headline left margin',
     ...PERCENT,
-    default: 3.5,
+    default: 2.5,
   },
   {
     kind: 'range',
@@ -306,7 +306,7 @@ export const LAB_CONTROLS = [
     group: 'Hero, every orientation',
     label: 'Illustration padding',
     ...PERCENT,
-    default: 5,
+    default: 6,
   },
   {
     kind: 'range',
@@ -318,7 +318,7 @@ export const LAB_CONTROLS = [
     min: 10,
     max: 300,
     step: 5,
-    default: 100,
+    default: 135,
     unit: 'svh',
   },
   {
@@ -383,7 +383,7 @@ export const LAB_CONTROLS = [
     label: 'Catch-up',
     hint: 'Lower feels floatier.',
     ...FRACTION,
-    default: 0.1,
+    default: 0.13,
   },
   {
     kind: 'select',
@@ -407,7 +407,7 @@ export const LAB_CONTROLS = [
     group: 'Site background',
     label: 'Scale',
     ...MULTIPLIER,
-    default: 1,
+    default: 0.5,
   },
   {
     kind: 'range',
@@ -417,7 +417,7 @@ export const LAB_CONTROLS = [
     group: 'Site background',
     label: 'Strength',
     ...FRACTION,
-    default: 0.18,
+    default: 0.1,
   },
   {
     kind: 'select',

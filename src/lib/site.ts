@@ -29,6 +29,20 @@ export const SITE = {
   jobTitle: 'Designer | Photographer',
   /** Site settings supplies these now; each becomes a sameAs link. */
   profiles: [] as string[],
+  /**
+   * Where the coming-soon page sends people. Null until Adobe Portfolio moves
+   * off the apex: while it still holds coleanderson.nz, linking there from the
+   * page that is about to take the apex would link the page to itself.
+   */
+  temporaryPortfolio: null as string | null,
+  /** Facts for the Person JSON-LD that no CMS field holds. */
+  person: {
+    gender: 'Male',
+    nationality: 'New Zealand',
+    birthPlace: { locality: 'Tauranga', country: 'NZ' },
+    home: { locality: 'Wellington', country: 'NZ' },
+    alumniOf: { name: 'Massey University', url: 'https://www.massey.ac.nz' },
+  },
 } as const;
 
 /**

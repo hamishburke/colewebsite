@@ -148,7 +148,7 @@ jobs:
         if: steps.stack.outputs.exists == 'true'
         run: |
           aws s3 sync dist "s3://${{ steps.stack.outputs.bucket }}" \
-            --exclude "*.html" --exclude "*.xml" --exclude "*.txt" \
+            --exclude "*.html" --exclude "*.xml" --exclude "*.txt" --exclude "*.md" \
             --cache-control "public,max-age=31536000,immutable" \
             --no-progress
 
@@ -159,6 +159,18 @@ jobs:
             --exclude "*" --include "*.html" --include "*.xml" --include "*.txt" \
             --cache-control "public,max-age=0,must-revalidate" \
             --delete --no-progress
+
+      # Separate so the type is explicit: the CLI guesses it from the extension,
+      # and the Python it bundles may not know .md, which falls back to
+      # binary/octet-stream and makes the twin a download.
+      - name: Upload Markdown twins
+        if: steps.stack.outputs.exists == 'true'
+        run: |
+          aws s3 sync dist "s3://${{ steps.stack.outputs.bucket }}" \
+            --exclude "*" --include "*.md" \
+            --content-type "text/markdown; charset=utf-8" \
+            --cache-control "public,max-age=0,must-revalidate" \
+            --no-progress
 
       - name: Invalidate CloudFront
         if: steps.stack.outputs.exists == 'true'
