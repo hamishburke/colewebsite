@@ -1,18 +1,30 @@
 import { HERO_ILLUSTRATIONS } from '~/lib/hero';
+import type { LabKey } from '~/lib/lab/controls';
 import { labValues, onLabChange } from '~/lib/lab/state';
 
-/** When the float-in, rest and label blur-in have finished (HomeHero's CSS). */
-const INTRO_MS = 3300;
-/** How far the flower falls back and blurs over the first screen of scroll. */
-const RECEDE_TO = 0.68;
-const BLUR_TO_PX = 6;
-/** Faded out by this fraction of the first screen, before the text reaches it. */
-const FADE_BY = 0.8;
 /** The flower the intro draws, so the rotation carries on from it. */
 const INTRO_SKETCH = 'hero_5';
+/** Lab values the CSS sequence reads; changing one replays it. */
+const INTRO_KEYS: readonly LabKey[] = [
+  'introLength',
+  'introDistance',
+  'introBlur',
+  'introStagger',
+  'introHold',
+];
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
+
+/**
+ * When HomeHero's CSS sequence ends: the label starts 1.6s plus ten staggers in
+ * and takes 0.8s, all stretched by the length, and it always lands after the
+ * last piece does.
+ */
+function introMs() {
+  const { introLength, introStagger, introHold } = labValues();
+  return ((1.6 + 0.8) * 1000 + 10 * introStagger) * introLength + introHold * 1000;
+}
 
 let cleanup = () => {};
 document.addEventListener('astro:before-swap', () => cleanup());
@@ -37,13 +49,15 @@ export function setupHomeHero() {
         stage.style.removeProperty(property);
       return;
     }
+    const { recedeTo, scrollBlur, fadeBy } = labValues();
     hero.dataset.live = '';
     const progress = clamp01(scrollY / hero.offsetHeight);
     const eased = smooth(progress);
-    stage.style.transform = `scale(${1 - (1 - RECEDE_TO) * eased})`;
-    stage.style.filter = eased > 0 ? `blur(${BLUR_TO_PX * eased}px)` : '';
-    stage.style.opacity = String(1 - smooth(clamp01(progress / FADE_BY)));
-    stage.style.visibility = progress >= FADE_BY ? 'hidden' : '';
+    stage.style.transform = `scale(${1 - (1 - recedeTo) * eased})`;
+    stage.style.filter =
+      eased > 0 && scrollBlur > 0 ? `blur(${scrollBlur * eased}px)` : '';
+    stage.style.opacity = String(1 - smooth(clamp01(progress / fadeBy)));
+    stage.style.visibility = progress >= fadeBy ? 'hidden' : '';
   };
   const scheduleDraw = () => {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -58,8 +72,11 @@ export function setupHomeHero() {
   const selected = HERO_ILLUSTRATIONS.findIndex(
     ({ id }) => id === params.get('illustration'),
   );
-  const start = HERO_ILLUSTRATIONS.findIndex(({ id }) => id === INTRO_SKETCH);
-  let current = selected >= 0 ? selected : Math.max(0, start);
+  const first = Math.max(
+    0,
+    HERO_ILLUSTRATIONS.findIndex(({ id }) => id === INTRO_SKETCH),
+  );
+  let current = selected >= 0 ? selected : first;
   const show = () => {
     sketches.forEach((sketch, i) =>
       sketch.toggleAttribute('data-current', i === current),
@@ -73,6 +90,7 @@ export function setupHomeHero() {
     hero.dataset.rotating = '';
   }
   let timer: number | undefined;
+  let landing: number | undefined;
   let inView = true;
   let landed = paused || !('play' in hero.dataset) || motion.matches;
   const schedule = () => {
@@ -88,12 +106,30 @@ export function setupHomeHero() {
       schedule();
     }, interval * 1000);
   };
-  const landing = landed
-    ? undefined
-    : window.setTimeout(() => {
-        landed = true;
-        schedule();
-      }, INTRO_MS);
+  const land = () => {
+    window.clearTimeout(landing);
+    landing = window.setTimeout(() => {
+      landed = true;
+      schedule();
+    }, introMs());
+  };
+  if (!landed) land();
+
+  // The lab replays the intro on any change to it, once the slider settles.
+  let replaying: number | undefined;
+  const replay = () => {
+    if (paused || motion.matches) return;
+    window.clearTimeout(timer);
+    landed = false;
+    current = first;
+    delete hero.dataset.rotating;
+    sketches.forEach((sketch) => sketch.removeAttribute('data-current'));
+    delete hero.dataset.play;
+    void hero.offsetWidth; // restart the CSS animations
+    hero.dataset.play = '';
+    land();
+  };
+
   motion.addEventListener('change', schedule, { signal });
   document.addEventListener('visibilitychange', schedule, { signal });
   const visibility = new IntersectionObserver(([entry]) => {
@@ -103,11 +139,18 @@ export function setupHomeHero() {
   visibility.observe(hero);
   const unsubscribe = onLabChange((_, changed) => {
     if (changed.includes('interval') || changed.includes('reducedInterval')) schedule();
+    if (changed.some((key) => ['recedeTo', 'scrollBlur', 'fadeBy'].includes(key)))
+      scheduleDraw();
+    if (changed.some((key) => INTRO_KEYS.includes(key))) {
+      window.clearTimeout(replaying);
+      replaying = window.setTimeout(replay, 300);
+    }
   });
 
   cleanup = () => {
     window.clearTimeout(timer);
     window.clearTimeout(landing);
+    window.clearTimeout(replaying);
     cancelAnimationFrame(frame);
     controller.abort();
     visibility.disconnect();

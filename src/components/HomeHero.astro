@@ -66,10 +66,10 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
    * so the homepage is blue whatever the lab's ground is.
    */
   :global(body:has([data-home-hero])) {
-    --lab-ground: #0f5c8c;
-    --lab-ink: #f2f0f0;
-    --lab-illustration: #f2f0f0;
-    --lab-accent: #f2f0f0;
+    --lab-ground: var(--lab-home-ground, #0f5c8c);
+    --lab-ink: var(--lab-home-ink, #f2f0f0);
+    --lab-illustration: var(--lab-home-drawing, #f2f0f0);
+    --lab-accent: var(--lab-home-ink, #f2f0f0);
   }
   .hero {
     position: relative;
@@ -108,15 +108,16 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
     left: 50%;
     translate: -50% -50%;
     container-type: inline-size;
-    width: min(100vw, 100svh * 1512 / 982);
+    width: calc(min(100vw, 100svh * 1512 / 982) * var(--lab-hero-art-size, 1));
     aspect-ratio: 1512 / 982;
   }
   /* Portrait: crop the frame's empty sides so the drawing is not postage-stamp. */
   @media (max-aspect-ratio: 1/1) {
     .hero__frame {
-      width: 150vw;
+      --frame-width: calc(150vw * var(--lab-hero-art-size, 1));
+      width: var(--frame-width);
       /* The star, not the frame, sits mid-screen: it is 73 frame px left of centre. */
-      translate: calc(-50% + 150vw * 73 / 1512) -50%;
+      translate: calc(-50% + var(--frame-width) * 73 / 1512) -50%;
     }
   }
   .hero__layer {
@@ -129,6 +130,10 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
     overflow: visible;
     fill: var(--lab-illustration, #f2f0f0);
     fill-rule: evenodd;
+    --length: var(--lab-intro-length, 0.8);
+    --stagger: var(--lab-intro-stagger, 70ms);
+    --distance: var(--lab-intro-distance, 2);
+    --start-blur: var(--lab-intro-blur, 1);
   }
   /*
    * Where hero_5.svg (the same flower, as a sketch) lands exactly on the traced
@@ -169,28 +174,32 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
 
   /*
    * The landing sequence, only with data-play: pieces float in from Cole's last
-   * frame, pushed twice as far, each blurred by how far it starts. The star
+   * frame, pushed further out (the lab's start distance), each blurred by how far
+   * it starts. The star
    * drifts up into focus with them, and the label blurs in once all have landed.
    */
   .hero[data-play] .hero__layer--heart,
   .hero[data-play] .hero__layer--tick {
-    animation: hero-float-in 1.9s cubic-bezier(0.16, 1, 0.3, 1)
-      calc(0.15s + var(--i) * 70ms) both;
+    animation: hero-float-in calc(1.9s * var(--length)) cubic-bezier(0.16, 1, 0.3, 1)
+      calc((0.15s + var(--i) * var(--stagger)) * var(--length)) both;
   }
   .hero__layer--star {
     transform-origin: calc(683 / 1512 * 100%) calc(477 / 982 * 100%);
   }
   .hero[data-play] .hero__layer--star {
-    animation: hero-star-in 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: hero-star-in calc(1.7s * var(--length)) cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .hero[data-play] .hero__layer--label {
-    animation: hero-label-in 0.8s ease-out 2.3s both;
+    /* After the last piece (index 9) has landed; home-hero.ts times the hand-over to this. */
+    animation: hero-label-in calc(0.8s * var(--length)) ease-out
+      calc((1.6s + 10 * var(--stagger)) * var(--length)) both;
   }
   @keyframes hero-float-in {
     from {
       opacity: 0;
-      translate: calc(var(--dx) * 2 * var(--u)) calc(var(--dy) * 2 * var(--u));
-      filter: blur(calc((var(--far) / 9 + var(--blur)) * var(--u)));
+      translate: calc(var(--dx) * var(--distance) * var(--u))
+        calc(var(--dy) * var(--distance) * var(--u));
+      filter: blur(calc((var(--far) / 9 + var(--blur)) * var(--start-blur) * var(--u)));
     }
     25% {
       opacity: 1;
