@@ -42,7 +42,7 @@ export async function handler(event) {
   }
 
   if (typeof input?.website === 'string' && input.website.trim() !== '') {
-    console.log('honeypot filled, dropped');
+    console.warn('honeypot filled, dropped');
     return reply(200, { ok: true });
   }
 

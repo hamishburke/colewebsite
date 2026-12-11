@@ -3,6 +3,7 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
 import HomeHero from '~/components/HomeHero.astro';
 import ComingSoon from '~/components/ComingSoon.astro';
 import ContactSection from '~/components/ContactSection.astro';
+import SideNav from '~/components/SideNav.astro';
 import { getSiteSettings } from '~/lib/contentful';
 import { personJsonLd } from '~/lib/seo';
 import { SITE } from '~/lib/site';
@@ -20,6 +21,7 @@ const description = settings.seo.description ?? SITE.description;
   jsonLd={personJsonLd(jobTitle, description, settings.seo.profiles)}
 >
   <HomeHero />
+  {COMING_SOON && <SideNav />}
 
   {
     COMING_SOON ? (

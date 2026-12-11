@@ -1,0 +1,202 @@
+---
+import Icon from '~/components/Icon.astro';
+import { HERO_ILLUSTRATIONS, illustrationSlug } from '~/lib/hero';
+
+interface Props {
+  /** Server-render the lightbox open on this illustration (direct visits). */
+  open?: string;
+}
+const { open } = Astro.props;
+const items = HERO_ILLUSTRATIONS.map(({ id, url }, index) => ({
+  id,
+  url,
+  slug: illustrationSlug(id),
+  number: String(index + 1).padStart(2, '0'),
+}));
+const current = items.findIndex((item) => item.slug === open);
+const at = (index: number) => items[(index + items.length) % items.length]!;
+---
+
+<section class="illustrations" data-illustrations>
+  <header class="illustrations__header">
+    <a class="icon-control" href="/" aria-label="Back to home" title="Back to home"
+      ><Icon name="arrow-left" /></a
+    >
+    <h1>Illustrations</h1>
+  </header>
+  <ul class="illustrations__grid bare">
+    {
+      items.map((item) => (
+        <li>
+          <a
+            class="illustrations__card"
+            id={`illustration-${item.slug}`}
+            href={`/illustrations/${item.slug}`}
+            aria-label={`Illustration ${item.number}`}
+            data-illustration={item.slug}
+          >
+            <span
+              class="illustrations__drawing"
+              style={{ '--illustration-url': `url("${item.url}")` }}
+              aria-hidden="true"
+            />
+            <span class="illustrations__number" aria-hidden="true">
+              {item.number}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    /*
+    One lightbox, filled from the card the visitor chose. The data for every
+    illustration is on the cards already, so opening one needs no request.
+  */
+  }
+  <div
+    class="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Illustration"
+    data-lightbox
+    hidden={current < 0}
+  >
+    <a
+      class="lightbox__close icon-control"
+      href="/illustrations"
+      aria-label="Close"
+      title="Close"
+      data-lightbox-close><Icon name="x" /></a
+    >
+    <a
+      class="lightbox__step lightbox__step--prev icon-control"
+      href={current >= 0 ? `/illustrations/${at(current - 1).slug}` : '#'}
+      aria-label="Previous illustration"
+      title="Previous illustration"
+      data-lightbox-step="-1"><Icon name="arrow-left" /></a
+    >
+    <figure class="lightbox__figure">
+      <span
+        class="lightbox__drawing"
+        data-lightbox-drawing
+        style={current >= 0
+          ? { '--illustration-url': `url("${items[current]!.url}")` }
+          : {}}></span>
+      <figcaption>
+        <span data-lightbox-number>{current >= 0 ? items[current]!.number : ''}</span>
+        <a
+          href={current >= 0 ? `/?illustration=${items[current]!.id}` : '/'}
+          data-lightbox-home>Show on the homepage</a
+        >
+      </figcaption>
+    </figure>
+    <a
+      class="lightbox__step lightbox__step--next icon-control"
+      href={current >= 0 ? `/illustrations/${at(current + 1).slug}` : '#'}
+      aria-label="Next illustration"
+      title="Next illustration"
+      data-lightbox-step="1"><Icon name="arrow-right" /></a
+    >
+  </div>
+</section>
+
+<script>
+  import { setupLightbox } from '~/lib/lightbox';
+  document.addEventListener('astro:page-load', setupLightbox);
+</script>
+
+<style>
+  .illustrations {
+    min-height: 100svh;
+  }
+  .illustrations__header {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    font:
+      12px/1.5 Arial,
+      sans-serif;
+  }
+  .illustrations__header h1 {
+    margin: 0;
+    font: inherit;
+    justify-self: center;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .illustrations__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 3rem;
+    padding: 2rem 5vw 4rem;
+  }
+  .illustrations__card {
+    display: block;
+    position: relative;
+    aspect-ratio: 1;
+  }
+  .illustrations__drawing,
+  .lightbox__drawing {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--lab-illustration, #0f5c8c);
+    mask: var(--illustration-url) center / contain no-repeat;
+  }
+  .illustrations__number {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    font:
+      10px/1.5 Arial,
+      sans-serif;
+    opacity: 0.6;
+  }
+  .illustrations__card:focus-visible {
+    outline: 2px solid var(--lab-accent, #0f5c8c);
+    outline-offset: 6px;
+  }
+  .illustrations__card:hover .illustrations__drawing {
+    background: var(--lab-illustration-hover, #0d518c);
+  }
+  .lightbox {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 1rem;
+    padding: 4.5rem 1.5rem 1.5rem;
+    background: color-mix(in srgb, var(--lab-ground, #f2f0f0) 96%, transparent);
+  }
+  .lightbox[hidden] {
+    display: none;
+  }
+  .lightbox__close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+  }
+  .lightbox__figure {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 1rem;
+    height: 100%;
+    margin: 0;
+  }
+  .lightbox__figure figcaption {
+    display: flex;
+    justify-content: space-between;
+    font:
+      11px/1.5 Arial,
+      sans-serif;
+  }
+  .lightbox__figure figcaption a {
+    text-decoration: underline;
+  }
+</style>
