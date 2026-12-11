@@ -13,6 +13,7 @@ import type {
   Project,
   SiteSettings,
   SiteTheme,
+  Sketch,
 } from './content-types';
 
 /** Minimal shapes for what we actually read, rather than the SDK's full generics. */
@@ -22,6 +23,7 @@ interface RawAsset {
     description?: string;
     file?: {
       url?: string;
+      contentType?: string;
       details?: { image?: { width?: number; height?: number } };
     };
   };
@@ -230,6 +232,8 @@ interface SiteSettingsFields {
   contactPhone?: string;
   cv?: unknown;
   copyright?: string;
+  comingSoonMessage?: string;
+  portfolioUrl?: string;
   colourGround?: string;
   colourInk?: string;
   colourAccent?: string;
@@ -266,6 +270,54 @@ export function toSiteSettings(entry: unknown): SiteSettings | null {
       cvUrl: toFileUrl(raw.fields.cv),
     },
     copyright: orNull(raw.fields.copyright),
+    comingSoon: {
+      message: orNull(raw.fields.comingSoonMessage),
+      portfolioUrl: toHttpsUrl(raw.fields.portfolioUrl),
+    },
     theme: toSiteTheme(raw.fields),
+  };
+}
+
+/** Rendered as an href, so anything but an https URL is dropped, not linked. */
+function toHttpsUrl(value: unknown): string | null {
+  const text = orNull(value);
+  if (!text) return null;
+  try {
+    return new URL(text).protocol === 'https:' ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+interface SketchFields {
+  title?: string;
+  slug?: string;
+  drawing?: unknown;
+}
+
+/**
+ * A sketch is drawn as a CSS mask in the site's ink, so it has to be an SVG:
+ * a JPEG would mask as a solid rectangle. Contentful can only limit the field
+ * to images, so the rest is checked here and the entry skipped with a warning.
+ */
+export function toSketch(entry: unknown): Sketch | null {
+  const raw = entry as RawEntry<SketchFields> | undefined;
+  const fields = raw?.fields;
+  if (!raw || !fields?.title) return null;
+  if (!usableSlug(fields.slug, fields.title, 'sketch')) return null;
+  const file = (fields.drawing as RawAsset | undefined)?.fields?.file;
+  if (!file?.url || file.contentType !== 'image/svg+xml') {
+    console.warn(
+      `[contentful] Skipping sketch "${fields.title}" — its drawing is ` +
+        `${file?.contentType ?? 'missing'}, not an SVG.`,
+    );
+    return null;
+  }
+  return {
+    cmsId: raw.sys.id,
+    slug: fields.slug,
+    title: fields.title,
+    url: `/sketches/${fields.slug}.svg`,
+    source: absolute(file.url),
   };
 }

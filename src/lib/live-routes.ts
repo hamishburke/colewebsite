@@ -14,6 +14,8 @@ export const COMING_SOON_ROUTES = [
   '/config',
   '/robots.txt',
   '/illustrations',
+  // Same-origin copies of the Contentful sketches the homepage and grid draw.
+  '/sketches',
 ];
 
 export function isLiveRoute(pathname: string, comingSoon: boolean): boolean {

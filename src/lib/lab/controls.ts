@@ -105,33 +105,6 @@ export type LabControl = Range | Select | Swatches | Toggle;
 
 export const LAB_CONTROLS = [
   {
-    kind: 'swatch',
-    key: 'homeGround',
-    param: 'homeGround',
-    tab: 'hero',
-    group: 'Homepage colours',
-    label: 'Background',
-    default: 'accent',
-  },
-  {
-    kind: 'swatch',
-    key: 'homeInk',
-    param: 'homeInk',
-    tab: 'hero',
-    group: 'Homepage colours',
-    label: 'Text',
-    default: 'ground',
-  },
-  {
-    kind: 'swatch',
-    key: 'homeDrawing',
-    param: 'homeDrawing',
-    tab: 'hero',
-    group: 'Homepage colours',
-    label: 'Drawings',
-    default: 'ground',
-  },
-  {
     kind: 'range',
     key: 'heroArtSize',
     param: 'heroArtSize',
@@ -299,8 +272,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Background',
-    hint: 'Every page but the homepage, which has its own in the Hero tab.',
-    default: 'ground',
+    default: 'accent',
   },
   {
     kind: 'swatch',
@@ -309,7 +281,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Text',
-    default: 'ink',
+    default: 'ground',
   },
   {
     kind: 'swatch',
@@ -318,7 +290,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Illustrations',
-    default: 'accentWarm',
+    default: 'ground',
   },
   {
     kind: 'swatch',
@@ -327,7 +299,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Illustration hover',
-    default: 'accentDeep',
+    default: 'accentWarm',
   },
   {
     kind: 'swatch',
@@ -336,7 +308,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Hover and focus',
-    default: 'accent',
+    default: 'ground',
   },
   {
     kind: 'range',
@@ -499,9 +471,6 @@ export function labCustomProperties(values: LabValues): Record<string, string> {
     '--lab-illustration': swatchHex(values.illustration),
     '--lab-illustration-hover': swatchHex(values.illustrationHover),
     '--lab-accent': swatchHex(values.accent),
-    '--lab-home-ground': swatchHex(values.homeGround),
-    '--lab-home-ink': swatchHex(values.homeInk),
-    '--lab-home-drawing': swatchHex(values.homeDrawing),
     '--lab-hero-art-size': String(values.heroArtSize),
     '--lab-intro-length': String(values.introLength),
     '--lab-intro-distance': String(values.introDistance),

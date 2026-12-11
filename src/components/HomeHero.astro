@@ -4,7 +4,7 @@
  * focus (the further a piece starts, the blurrier), settle in the middle, and
  * the "T 01" label blurs in. Then the sketches start switching in its place.
  * Scrolling the first screen pushes the drawing back and blurs it while the page
- * text rises over it. The whole homepage sits on Cole's blue.
+ * text rises over it.
  *
  * The section is the first screen of the page; the stage inside it is pinned
  * by the script. Without the script it stays absolute and scrolls away like any
@@ -12,11 +12,13 @@
  * simply at rest.
  */
 import SiteLab from '~/components/SiteLab.astro';
-import { HERO_ARTWORK, HERO_PHRASES } from '~/lib/hero';
+import { getSketches } from '~/lib/contentful';
+import { HERO_PHRASES } from '~/lib/hero';
 import { INTRO_FRAME, INTRO_LAYERS } from '~/lib/hero/intro-art';
 import { LAB_ENABLED } from '~/lib/lab/controls';
 
 const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
+const sketches = await getSketches();
 ---
 
 <section class="hero" id="hero" aria-labelledby="hero-title" data-home-hero>
@@ -41,8 +43,12 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
         ))
       }
       {
-        HERO_ARTWORK.map((url) => (
-          <div class="hero__sketch" style={{ '--hero-art': `url("${url}")` }} />
+        sketches.map(({ slug, url }) => (
+          <div
+            class="hero__sketch"
+            data-sketch={slug}
+            style={{ '--hero-art': `url("${url}")` }}
+          />
         ))
       }
     </div>
@@ -61,16 +67,6 @@ const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
 </script>
 
 <style>
-  /*
-   * Custom properties set on body win over the ones the lab writes on <html>,
-   * so the homepage is blue whatever the lab's ground is.
-   */
-  :global(body:has([data-home-hero])) {
-    --lab-ground: var(--lab-home-ground, #0f5c8c);
-    --lab-ink: var(--lab-home-ink, #f2f0f0);
-    --lab-illustration: var(--lab-home-drawing, #f2f0f0);
-    --lab-accent: var(--lab-home-ink, #f2f0f0);
-  }
   .hero {
     position: relative;
     height: 100vh;

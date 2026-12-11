@@ -1,16 +1,15 @@
 ---
 import Icon from '~/components/Icon.astro';
-import { HERO_ILLUSTRATIONS, illustrationSlug } from '~/lib/hero';
+import { getSketches } from '~/lib/contentful';
 
 interface Props {
   /** Server-render the lightbox open on this illustration (direct visits). */
   open?: string;
 }
 const { open } = Astro.props;
-const items = HERO_ILLUSTRATIONS.map(({ id, url }, index) => ({
-  id,
+const items = (await getSketches()).map(({ slug, url }, index) => ({
   url,
-  slug: illustrationSlug(id),
+  slug,
   number: String(index + 1).padStart(2, '0'),
 }));
 const current = items.findIndex((item) => item.slug === open);
@@ -87,7 +86,7 @@ const at = (index: number) => items[(index + items.length) % items.length]!;
       <figcaption>
         <span data-lightbox-number>{current >= 0 ? items[current]!.number : ''}</span>
         <a
-          href={current >= 0 ? `/?illustration=${items[current]!.id}` : '/'}
+          href={current >= 0 ? `/?illustration=${items[current]!.slug}` : '/'}
           data-lightbox-home>Show on the homepage</a
         >
       </figcaption>

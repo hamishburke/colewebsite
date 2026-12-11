@@ -20,13 +20,14 @@ Removing a field from a definition does **not** remove it from Contentful. It is
 reported as an orphan and left alone, because deleting a field deletes whatever
 Cole wrote in it. `--prune --apply` is the only path that deletes.
 
-## The three types
+## The types
 
 | Type           | What it holds                                             |
 | -------------- | --------------------------------------------------------- |
 | `project`      | One piece of work. `featured` puts it on the homepage.    |
 | `about`        | The about page. One entry.                                |
 | `siteSettings` | SEO defaults, contact details, links, palette. One entry. |
+| `sketch`       | One drawing (SVG) for the homepage and illustrations.     |
 
 Field ids are declared once in `src/lib/content-model.ts` and read from there by
 both halves — the definitions here and the mapping in `src/lib/contentful-map.ts`
@@ -35,6 +36,12 @@ both halves — the definitions here and the mapping in `src/lib/contentful-map.
 Field help text is written to Cole in second person. A description under the
 field is the only guidance he gets while editing; anything written in this repo
 he will never see.
+
+## Seeding the sketches
+
+`pnpm cf:seed-sketches -- --yes` uploads the six drawings bundled in `src/assets`
+as published Sketch entries (`--env <id>` to rehearse). It skips any slug that
+already exists, so it is safe to run again.
 
 ## Requires a management token
 

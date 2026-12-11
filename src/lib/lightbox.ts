@@ -45,7 +45,7 @@ export function setupLightbox() {
       art.style.getPropertyValue('--illustration-url'),
     );
     number.textContent = card.querySelector('.illustrations__number')!.textContent;
-    home.href = `/?illustration=hero_${slug}`;
+    home.href = `/?illustration=${slug}`;
     steps.forEach((step) => {
       const target =
         cards[(index + Number(step.dataset.lightboxStep) + cards.length) % cards.length]!;

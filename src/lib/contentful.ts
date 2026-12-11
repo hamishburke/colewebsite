@@ -4,8 +4,9 @@
  */
 import { createClient, type ContentfulClientApi } from 'contentful';
 import { CONTENT_TYPE, TIER } from './content-model';
-import type { About, Project, SiteSettings } from './content-types';
-import { toAbout, toProject, toSiteSettings } from './contentful-map';
+import type { About, Project, SiteSettings, Sketch } from './content-types';
+import { toAbout, toProject, toSiteSettings, toSketch } from './contentful-map';
+import { BUNDLED_SKETCHES } from './hero';
 import { DEFAULT_SETTINGS, FALLBACK_ABOUT, FALLBACK_PROJECTS } from './fallback-content';
 
 const space = import.meta.env.CONTENTFUL_SPACE_ID;
@@ -181,4 +182,30 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
     .find((s): s is SiteSettings => s !== null);
 
   return settings ?? missing('site settings', DEFAULT_SETTINGS);
+}
+
+/**
+ * The sketches, in Cole's order. Memoised: the homepage, the grid, a page per
+ * sketch and the SVG copies all read it.
+ *
+ * With none in Contentful this falls back to the drawings bundled with the site
+ * even in production, unlike every other getter: those are Cole's real work, so
+ * shipping them is not shipping placeholder content.
+ */
+let sketchesPromise: Promise<Sketch[]> | null = null;
+
+export function getSketches(): Promise<Sketch[]> {
+  sketchesPromise ??= fetchSketches();
+  return sketchesPromise;
+}
+
+async function fetchSketches(): Promise<Sketch[]> {
+  const items = await fetchEntries(CONTENT_TYPE.sketch, 'fields.order');
+  const sketches = (items ?? [])
+    .map(toSketch)
+    .filter((sketch): sketch is Sketch => sketch !== null);
+  if (sketches.length > 0) return sketches;
+  if (isConfigured)
+    console.warn('[contentful] No sketches yet — using the ones bundled with the site.');
+  return BUNDLED_SKETCHES;
 }

@@ -15,6 +15,7 @@ export const CONTENT_TYPE = {
   note: 'note',
   about: 'about',
   siteSettings: 'siteSettings',
+  sketch: 'sketch',
 } as const;
 
 export type ContentTypeId = (typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE];
@@ -62,6 +63,8 @@ export const LIMIT = {
   aboutBody: 3000,
   jobTitle: 60,
   copyright: 120,
+  comingSoonMessage: 300,
+  sketchTitle: 60,
 } as const;
 
 /**
@@ -105,12 +108,15 @@ export const FIELDS = {
     'contactPhone',
     'cv',
     'copyright',
+    'comingSoonMessage',
+    'portfolioUrl',
     'colourGround',
     'colourInk',
     'colourAccent',
     'colourAccentDeep',
     'colourAccentWarm',
   ],
+  sketch: ['title', 'slug', 'drawing', 'order'],
 } as const satisfies Record<ContentTypeId, readonly string[]>;
 
 export type FieldOf<K extends ContentTypeId> = (typeof FIELDS)[K][number];

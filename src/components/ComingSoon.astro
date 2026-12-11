@@ -1,5 +1,9 @@
 ---
+import { getSiteSettings } from '~/lib/contentful';
 import { SITE } from '~/lib/site';
+
+const { comingSoon } = await getSiteSettings();
+const portfolio = comingSoon.portfolioUrl ?? SITE.temporaryPortfolio;
 
 /*
  * Posts to an endpoint that step 3 of the release plan builds. Unset, the form
@@ -12,13 +16,15 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
 
 <section class="coming-soon page" id="coming-soon">
   <p class="coming-soon__quip">
-    Thoughtful things take time&hellip; in the meantime, visit my temporary portfolio
-    site.
+    {
+      comingSoon.message ??
+        'Thoughtful things take time\u2026 in the meantime, visit my temporary portfolio site.'
+    }
   </p>
 
   {
-    SITE.temporaryPortfolio ? (
-      <a class="coming-soon__portfolio" href={SITE.temporaryPortfolio}>
+    portfolio ? (
+      <a class="coming-soon__portfolio" href={portfolio}>
         <span class="slot">[Cole's icon / gif]</span>
         <span>Temporary portfolio</span>
       </a>
