@@ -57,11 +57,11 @@ jobs:
     env:
       IS_PROD: ${{ matrix.environment == 'production' }}
     steps:
+      # No fetch-tags here: on a tag push, checkout already fetches that tag by
+      # its sha, and asking for tags as well makes git refuse to write the same
+      # ref twice ("Cannot fetch both <sha> and refs/tags/..."). The step below
+      # fetches the tags it needs itself.
       - uses: actions/checkout@v4
-        with:
-          # Tags are needed to find the newest release; history is not.
-          fetch-depth: 1
-          fetch-tags: true
 
       # Neither environment builds an untagged commit. A tag push already has its
       # commit checked out; anything else (a publish, a manual run) switches to
