@@ -3,7 +3,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-  # Contentful webhook fires this so publishing rebuilds the site.
+  # Contentful webhook fires this so publishing rebuilds both sites.
   repository_dispatch:
     types: [contentful-publish]
   workflow_dispatch:
@@ -19,25 +19,37 @@ permissions:
   id-token: write # required for OIDC
   contents: read
 
-concurrency:
-  group: deploy-${{ github.event.inputs.environment || 'test' }}
-  # Four entries published in three minutes used to queue four deploys, the last
-  # starting 35s after it arrived. Every automatic run builds the same commit with
-  # newer content, so a newer one always supersedes the one in flight. Keyed on
-  # the event and not the environment input: production is only reachable by
-  # workflow_dispatch, so it stays uncancellable even though the input is absent
-  # on a push or a dispatch.
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
-
 jobs:
   deploy:
-    # Production only ever runs from a manual workflow_dispatch. GitHub's
-    # required-reviewer rule needs a paid plan on private repos, so the manual
-    # trigger is the gate.
-    environment: ${{ github.event.inputs.environment || 'test' }}
+    # A push deploys test. A Contentful publish deploys test and production, so
+    # Cole's content reaches the live site without anyone running a workflow. A
+    # manual run deploys the one environment it names. GitHub's required-reviewer
+    # rule needs a paid plan on private repos, so there is no approval gate:
+    # production builds with REQUIRE_CMS_CONTENT, which is what stops a publish
+    # that leaves a type empty from shipping placeholders.
+    strategy:
+      # One failing must not cancel the other: a production build that refuses
+      # placeholder content should still let test show the draft.
+      fail-fast: false
+      matrix:
+        environment: >-
+          ${{ fromJSON(
+            github.event_name == 'workflow_dispatch' && format('["{0}"]', github.event.inputs.environment)
+            || github.event_name == 'repository_dispatch' && '["test","production"]'
+            || '["test"]'
+          ) }}
+    # Four entries published in three minutes used to queue four deploys, the last
+    # starting 35s after it arrived. Every automatic run builds the same commit with
+    # newer content, so a newer one always supersedes the one in flight. A manual
+    # run is never cancelled. Per environment, so a test run never cancels a
+    # production one.
+    concurrency:
+      group: deploy-${{ matrix.environment }}
+      cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+    environment: ${{ matrix.environment }}
     runs-on: ubuntu-latest
     env:
-      IS_PROD: ${{ github.event.inputs.environment == 'production' }}
+      IS_PROD: ${{ matrix.environment == 'production' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -77,6 +89,9 @@ jobs:
           # environment's COMING_SOON variable overrides that either way, so
           # launching or previewing it is a settings change and not a commit.
           PUBLIC_COMING_SOON: ${{ vars.COMING_SOON || (env.IS_PROD == 'true' && 'true' || 'false') }}
+          # /api/subscribe once the infra deploy has created it. Unset, the
+          # notify-me form is not rendered, so set it only after that deploy.
+          PUBLIC_SIGNUP_ENDPOINT: ${{ vars.SIGNUP_ENDPOINT }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           # One content environment. Test and production differ only in how they
           # read it: Preview returns drafts, Delivery returns published entries.

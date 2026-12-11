@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Creates or updates the Contentful webhook that rebuilds the test site when
+ * Creates or updates the Contentful webhook that rebuilds both sites when
  * Cole publishes. Without it, publishing changes the CMS and nothing else.
  *
  *   GITHUB_DISPATCH_TOKEN=github_pat_... node scripts/setup-webhook.mjs
@@ -9,10 +9,12 @@
  * `{"event_type":"contentful-publish"}`, which is the trigger `deploy.yml`
  * already listens for.
  *
- * Scoped to `master`, which is the only content environment. A repository_dispatch
- * run carries no workflow inputs, so `deploy.yml` falls through to a test deploy —
- * which reads master through the Preview API. Production never deploys on its own,
- * by design, so a publish updates the test site and nothing else.
+ * Scoped to `master`, which is the only content environment. `deploy.yml` answers
+ * a repository_dispatch by deploying test (Preview API, drafts) and production
+ * (Delivery API, published only) side by side.
+ *
+ * The default repository was renamed from Slaymish/colewebsite; re-run this after
+ * any rename so the webhook posts to the current name.
  *
  * Idempotent: matches the existing webhook by name and updates it in place.
  */
@@ -34,7 +36,7 @@ const flag = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 
-const repository = flag('repo', 'Slaymish/colewebsite');
+const repository = flag('repo', 'hamishburke/colewebsite');
 const cmsEnvironment = flag('env', 'master');
 // The name is the identity this script matches on, so it must NOT vary with the
 // environment: naming it per-environment meant a re-run with a different --env
