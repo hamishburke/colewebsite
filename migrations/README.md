@@ -39,7 +39,7 @@ he will never see.
 
 ## Seeding the sketches
 
-`pnpm cf:seed-sketches -- --yes` uploads the six drawings bundled in `src/assets`
+`pnpm cf:seed-sketches -- --yes` uploads every drawing bundled in `src/assets` (`hero_N.svg`)
 as published Sketch entries (`--env <id>` to rehearse). It skips any slug that
 already exists, so it is safe to run again.
 
