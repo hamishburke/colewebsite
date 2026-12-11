@@ -33,7 +33,7 @@ remains.
 
 ### Content
 
-Three Contentful types — `project`, `about`, `siteSettings` — declared in
+Contentful types — `project`, `note`, `about`, `siteSettings`, `sketch` — declared in
 `migrations/definitions/` as desired state and applied with `pnpm cf:migrate`.
 Field ids live once in `src/lib/content-model.ts`; the migrations and
 `src/lib/contentful-map.ts` both read them from there, so a rename cannot drift.
