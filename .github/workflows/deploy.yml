@@ -73,6 +73,10 @@ jobs:
         env:
           PUBLIC_SITE_URL: ${{ steps.origin.outputs.url }}
           PUBLIC_NOINDEX: ${{ env.IS_PROD == 'true' && 'false' || 'true' }}
+          # Production shows the coming-soon page and test the WIP site. The
+          # environment's COMING_SOON variable overrides that either way, so
+          # launching or previewing it is a settings change and not a commit.
+          PUBLIC_COMING_SOON: ${{ vars.COMING_SOON || (env.IS_PROD == 'true' && 'true' || 'false') }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           # One content environment. Test and production differ only in how they
           # read it: Preview returns drafts, Delivery returns published entries.

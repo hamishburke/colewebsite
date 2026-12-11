@@ -1,0 +1,40 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { isConfigured } from '~/lib/contentful';
+import { COMING_SOON } from '~/lib/flags';
+import { LAB_ENABLED } from '~/lib/lab/controls';
+import { IS_PREVIEW, SITE } from '~/lib/site';
+
+/**
+ * What this build was made with, for debugging a deploy. Static, so it shows
+ * the build's settings and not anything live. Only non-secret values: no token,
+ * and no space id, goes in here, because production serves this page publicly.
+ */
+const sha = process.env.GITHUB_SHA;
+const runId = process.env.GITHUB_RUN_ID;
+const repo = process.env.GITHUB_REPOSITORY;
+
+const config = {
+  mode: COMING_SOON ? 'coming-soon' : 'full',
+  siteUrl: SITE.origin,
+  noindex: import.meta.env.PUBLIC_NOINDEX === 'true',
+  labEnabled: LAB_ENABLED,
+  content: {
+    source: isConfigured ? 'contentful' : 'fallback',
+    api: IS_PREVIEW ? 'preview (drafts)' : 'delivery (published)',
+    environment: import.meta.env.CONTENTFUL_ENVIRONMENT ?? 'master',
+    requireCmsContent: import.meta.env.REQUIRE_CMS_CONTENT === 'true',
+  },
+  build: {
+    time: new Date().toISOString(),
+    commit: sha ?? 'local',
+    run: runId && repo ? `https://github.com/${repo}/actions/runs/${runId}` : 'local',
+    node: process.version,
+  },
+};
+---
+
+<BaseLayout title="Config" path="/config" noindex>
+  <h1>Config</h1>
+  <pre>{JSON.stringify(config, null, 2)}</pre>
+</BaseLayout>

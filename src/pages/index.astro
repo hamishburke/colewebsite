@@ -4,6 +4,7 @@ import HomeHero from '~/components/HomeHero.astro';
 import { getSiteSettings } from '~/lib/contentful';
 import { personJsonLd } from '~/lib/seo';
 import { SITE } from '~/lib/site';
+import { COMING_SOON } from '~/lib/flags';
 
 const settings = await getSiteSettings();
 const jobTitle = settings.seo.jobTitle ?? SITE.jobTitle;
@@ -18,20 +19,44 @@ const description = settings.seo.description ?? SITE.description;
 >
   <HomeHero />
 
-  <a class="home-section home-word" id="design" href="/design"><span>DESIGN</span></a>
+  {
+    COMING_SOON ? (
+      <section class="page" id="coming-soon">
+        <span class="wire-label">Coming soon</span>
+        <div class="slot">[quip · button to Adobe Portfolio · notify-me form]</div>
+      </section>
+    ) : (
+      <>
+        <a class="home-section home-word" id="design" href="/design">
+          <span>DESIGN</span>
+        </a>
 
-  <a class="home-section home-word" id="photography" href="/photography"
-    ><span>PHOTOGRAPHY</span></a
-  >
+        <a class="home-section home-word" id="photography" href="/photography">
+          <span>PHOTOGRAPHY</span>
+        </a>
 
-  <section class="page">
-    <span class="wire-label">What makes me human</span>
-    <div class="slot slot--hero">[about]</div>
-  </section>
+        <section class="page">
+          <span class="wire-label">What makes me human</span>
+          <div class="slot slot--hero">[about]</div>
+        </section>
+      </>
+    )
+  }
 
-  <footer class="home-section" id="contact">
-    <a class="home-word" href="/contact">CONTACT ME</a>
-  </footer>
+  {
+    COMING_SOON ? (
+      <section class="page" id="contact">
+        <span class="wire-label">Contact</span>
+        <div class="slot">[email · socials · CV]</div>
+      </section>
+    ) : (
+      <footer class="home-section" id="contact">
+        <a class="home-word" href="/contact">
+          CONTACT ME
+        </a>
+      </footer>
+    )
+  }
 </BaseLayout>
 
 <style>
