@@ -1,6 +1,6 @@
 /** Edit this list to change the homepage's reload-by-reload wording. */
 export const HERO_PHRASES = [
-  { modifier: 'EXTREMLEY', label: 'I am extremley human' },
+  { modifier: 'EXTREMELY', label: 'I am extremely human' },
   { modifier: 'POSITIVELY', label: 'I am positively human' },
   { modifier: 'CERTIFIABLY', label: 'I am certifiably human' },
 ] as const;
