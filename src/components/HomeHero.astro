@@ -1,110 +1,235 @@
 ---
-import { HERO_ARTWORK, HERO_PHRASES } from '~/lib/hero';
+/*
+ * Cole's "Hero Intro": on a fresh load the flower's pieces float in from out of
+ * focus (the further a piece starts, the blurrier), settle in the middle, and
+ * the "T 01" label blurs in. Then the sketches start switching in its place.
+ * Scrolling the first screen pushes the drawing back and blurs it while the page
+ * text rises over it. The whole homepage sits on Cole's blue.
+ *
+ * The section is the first screen of the page; the stage inside it is pinned
+ * by the script. Without the script it stays absolute and scrolls away like any
+ * section, and without data-play (set by /scripts/hero-intro.js) the flower is
+ * simply at rest.
+ */
 import SiteLab from '~/components/SiteLab.astro';
+import { HERO_ARTWORK, HERO_PHRASES } from '~/lib/hero';
+import { INTRO_FRAME, INTRO_LAYERS } from '~/lib/hero/intro-art';
 import { LAB_ENABLED } from '~/lib/lab/controls';
 
-const initialPhrase = HERO_PHRASES[0];
+const viewBox = `0 0 ${INTRO_FRAME.width} ${INTRO_FRAME.height}`;
 ---
 
-<section class="hero" id="hero" aria-label="Introduction" data-home-hero>
-  <a
-    class="hero__art-window"
-    href="/illustrations"
-    aria-label="Explore all illustrations"
-  >
-    <div class="hero__art-frame">
-      <div class="hero__art" style={{ '--hero-art': `url("${HERO_ARTWORK[0]}")` }}>
-        <div class="hero__ink"></div>
-      </div>
+<section class="hero" id="hero" aria-labelledby="hero-title" data-home-hero>
+  <h1 class="hero__title" id="hero-title">{HERO_PHRASES[0].label}</h1>
+  <div class="hero__stage" aria-hidden="true" data-hero-stage>
+    <div class="hero__frame">
+      {
+        INTRO_LAYERS.map(({ kind, d, dx, dy, blur }, i) => (
+          <svg
+            class={`hero__layer hero__layer--${kind}`}
+            viewBox={viewBox}
+            style={{
+              '--dx': dx,
+              '--dy': dy,
+              '--blur': blur,
+              '--far': Math.round(Math.hypot(dx, dy)),
+              '--i': i,
+            }}
+          >
+            <path d={d} />
+          </svg>
+        ))
+      }
+      {
+        HERO_ARTWORK.map((url) => (
+          <div class="hero__sketch" style={{ '--hero-art': `url("${url}")` }} />
+        ))
+      }
     </div>
-  </a>
-  <h1 class="hero__title" aria-label={initialPhrase.label}>
-    <span aria-hidden="true">I am</span>
-    <span aria-hidden="true" data-hero-modifier>{initialPhrase.modifier}</span>
-    <span aria-hidden="true">human</span>
-  </h1>
+  </div>
+  <div class="hero__frame">
+    <a class="hero__link" href="/illustrations" aria-label="Explore all illustrations"
+    ></a>
+  </div>
 </section>
+<script src="/scripts/hero-intro.js" is:inline></script>
 {LAB_ENABLED && <SiteLab />}
 
 <script>
-  import { setupHero } from '~/lib/hero/experiment';
-  document.addEventListener('astro:page-load', setupHero);
+  import { setupHomeHero } from '~/lib/hero/home-hero';
+  document.addEventListener('astro:page-load', setupHomeHero);
 </script>
 
 <style>
+  /*
+   * Custom properties set on body win over the ones the lab writes on <html>,
+   * so the homepage is blue whatever the lab's ground is.
+   */
+  :global(body:has([data-home-hero])) {
+    --lab-ground: #0f5c8c;
+    --lab-ink: #f2f0f0;
+    --lab-illustration: #f2f0f0;
+    --lab-accent: #f2f0f0;
+  }
   .hero {
     position: relative;
-    isolation: isolate;
-    container-type: inline-size;
     height: 100vh;
     height: 100svh;
-    overflow: hidden;
-    color: var(--lab-ink, #262626);
-  }
-  .hero__art-window {
-    position: absolute;
-    inset: 0 0 0 calc(100% - var(--lab-hero-art-width, 33%));
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .hero__art-frame {
-    position: absolute;
-    inset: 0;
-  }
-  .hero__art {
-    position: absolute;
-    inset: var(--lab-hero-art-padding, 5%);
-    mask: var(--hero-art) center / contain no-repeat;
-  }
-  .hero__ink {
-    position: absolute;
-    inset: 0;
-    background: var(--lab-illustration, #0f5c8c);
-  }
-  .hero__art-window:focus-visible {
-    outline: 2px solid var(--lab-accent, #0f5c8c);
-    outline-offset: -3px;
+    color: var(--lab-ink, #f2f0f0);
   }
   .hero__title {
     position: absolute;
-    inset: var(--lab-hero-title-top, 15.5%) calc(var(--lab-hero-art-width, 33%) + 3%)
-      var(--lab-hero-title-top, 15.5%) var(--lab-hero-title-left, 3.5%);
-    display: var(--lab-hero-display, flex);
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    margin: 0;
-    font-family: var(--display-font);
-    font-size: calc(min(8.3cqw, 20svh) * var(--lab-hero-scale, 1));
-    font-weight: var(--lab-display-weight, 900);
-    line-height: var(--lab-hero-line-height, 1);
-    letter-spacing: var(--lab-display-tracking, -0.045em);
-    text-align: left;
-    text-transform: var(--lab-hero-transform, uppercase);
-    hyphens: var(--lab-hero-hyphens, manual);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .hero__title span {
-    display: var(--lab-hero-span-display, block);
-    white-space: var(--lab-hero-white-space, nowrap);
-    text-wrap: var(--lab-hero-text-wrap, wrap);
+  /*
+   * z-index -1 inside body's stacking context (site.css isolates body): above the
+   * ground and its texture, below every later section, positioned or not, so the
+   * page scrolls over the pinned drawing without each section opting in.
+   */
+  .hero__stage {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
+  .hero[data-live] .hero__stage {
+    position: fixed;
+    will-change: transform, filter, opacity;
+  }
+  /* Cole's 1512 x 982 storyboard frame, contained in the screen. */
+  .hero__frame {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    container-type: inline-size;
+    width: min(100vw, 100svh * 1512 / 982);
+    aspect-ratio: 1512 / 982;
+  }
+  /* Portrait: crop the frame's empty sides so the drawing is not postage-stamp. */
   @media (max-aspect-ratio: 1/1) {
-    .hero__art-window {
-      inset: 0 0 39%;
+    .hero__frame {
+      width: 150vw;
+      /* The star, not the frame, sits mid-screen: it is 73 frame px left of centre. */
+      translate: calc(-50% + 150vw * 73 / 1512) -50%;
     }
-    .hero__title {
-      inset: 64% 4.5% 7%;
-      /*
-       * Cole's scale is tuned on a landscape screen. Here the title box is the
-       * full width and 29% of the height, so the size is also capped by both:
-       * the longest line ("CERTIFIABLY") fills the width at 11.5cqw, and three
-       * lines must fit the box's height at the chosen line height.
-       */
-      font-size: min(
-        11.5cqw,
-        calc(8.5svh * var(--lab-hero-scale, 1)),
-        calc(28svh / (3 * var(--lab-hero-line-height, 1)))
-      );
+  }
+  .hero__layer {
+    /* One frame pixel, so the measured offsets and blurs scale with the art. */
+    --u: calc(100cqw / 1512);
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--lab-illustration, #f2f0f0);
+    fill-rule: evenodd;
+  }
+  /*
+   * Where hero_5.svg (the same flower, as a sketch) lands exactly on the traced
+   * one, measured: a 864-unit square at (324, 59) in the frame. Every sketch
+   * shares the box, so the rotation picks up where the intro stops.
+   */
+  .hero__sketch,
+  .hero__link {
+    position: absolute;
+    top: calc(59 / 982 * 100%);
+    left: calc(324 / 1512 * 100%);
+    width: calc(864 / 1512 * 100%);
+    aspect-ratio: 1;
+  }
+  /*
+   * Every sketch is laid out and masked from the start and only its opacity
+   * switches: swapping one element's mask-image left a blank frame while the
+   * new mask decoded.
+   */
+  .hero__sketch {
+    opacity: 0;
+    background: var(--lab-illustration, #f2f0f0);
+    mask: var(--hero-art) center / contain no-repeat;
+  }
+  .hero__sketch[data-current] {
+    opacity: 1;
+  }
+  .hero[data-rotating] .hero__layer {
+    display: none;
+  }
+  .hero__link {
+    pointer-events: auto;
+  }
+  .hero__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  /*
+   * The landing sequence, only with data-play: pieces float in from Cole's last
+   * frame, pushed twice as far, each blurred by how far it starts. The star
+   * drifts up into focus with them, and the label blurs in once all have landed.
+   */
+  .hero[data-play] .hero__layer--heart,
+  .hero[data-play] .hero__layer--tick {
+    animation: hero-float-in 1.9s cubic-bezier(0.16, 1, 0.3, 1)
+      calc(0.15s + var(--i) * 70ms) both;
+  }
+  .hero__layer--star {
+    transform-origin: calc(683 / 1512 * 100%) calc(477 / 982 * 100%);
+  }
+  .hero[data-play] .hero__layer--star {
+    animation: hero-star-in 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .hero[data-play] .hero__layer--label {
+    animation: hero-label-in 0.8s ease-out 2.3s both;
+  }
+  @keyframes hero-float-in {
+    from {
+      opacity: 0;
+      translate: calc(var(--dx) * 2 * var(--u)) calc(var(--dy) * 2 * var(--u));
+      filter: blur(calc((var(--far) / 9 + var(--blur)) * var(--u)));
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      translate: 0 0;
+      filter: blur(0);
+    }
+  }
+  @keyframes hero-star-in {
+    from {
+      opacity: 0;
+      scale: 0.86;
+      translate: 0 calc(40 * var(--u));
+      filter: blur(calc(8 * var(--u)));
+    }
+    30% {
+      opacity: 1;
+    }
+    to {
+      scale: 1;
+      translate: 0 0;
+      filter: blur(0);
+    }
+  }
+  @keyframes hero-label-in {
+    from {
+      opacity: 0;
+      filter: blur(calc(10 * var(--u)));
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero[data-play] .hero__layer {
+      animation: none;
     }
   }
 </style>

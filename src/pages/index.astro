@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import HeroIntro from '~/components/HeroIntro.astro';
 import HomeHero from '~/components/HomeHero.astro';
 import ComingSoon from '~/components/ComingSoon.astro';
 import ContactSection from '~/components/ContactSection.astro';
@@ -21,7 +20,6 @@ const description = settings.seo.description ?? SITE.description;
   description={description}
   jsonLd={personJsonLd(jobTitle, description, settings.seo.profiles)}
 >
-  <HeroIntro />
   <HomeHero />
   {COMING_SOON && <SideNav />}
 
