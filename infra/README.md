@@ -131,9 +131,9 @@ Four things about this that are easy to get wrong:
   issues — the fix is to wait for it, not to retry over HTTP.
 
 The production content deploy is untouched by this and still uploads to the prod
-bucket, where nothing serves it. It is manual-dispatch only, so it will not
-happen by accident, and leaving it working is what makes the switch back a DNS
-change on its own.
+bucket, where nothing serves it. It runs on a pushed `v*` tag, a Contentful
+publish (from the newest tag) or a manual run, and leaving it working is what
+makes the switch back a DNS change on its own.
 
 ## The test gate, and the Contentful iframe
 

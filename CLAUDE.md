@@ -11,6 +11,10 @@ pnpm verify    # format:check + lint + astro check — run before calling anythi
 pnpm check     # astro check on its own
 ```
 
+Releases: a push to `main` deploys test; a pushed `v*` tag deploys production
+(`git tag v0.2.0 && git push origin v0.2.0`). A Contentful publish rebuilds test
+from `main` and production from the newest tag, never from `main`.
+
 Infrastructure is a separate pnpm project. Install and run it from inside
 `infra/`, and use `pnpm exec cdk`, never `npx cdk`.
 
