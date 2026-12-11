@@ -30,11 +30,10 @@ export const SITE = {
   /** Site settings supplies these now; each becomes a sameAs link. */
   profiles: [] as string[],
   /**
-   * Where the coming-soon page sends people. Null until Adobe Portfolio moves
-   * off the apex: while it still holds coleanderson.nz, linking there from the
-   * page that is about to take the apex would link the page to itself.
+   * Where the coming-soon page sends people: Adobe's own address, not a
+   * subdomain of ours, so it keeps working whoever holds the apex.
    */
-  temporaryPortfolio: null as string | null,
+  temporaryPortfolio: 'https://colejanderson.myportfolio.com/' as string | null,
   /** Facts for the Person JSON-LD that no CMS field holds. */
   person: {
     gender: 'Male',
