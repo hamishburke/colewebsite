@@ -1,10 +1,11 @@
 name: Deploy
 
 on:
+  # A release is a tag: `git tag test-v0.0.1 && git push origin test-v0.0.1`
+  # deploys test, and prod-v0.0.1 deploys production. Merging to main deploys
+  # nothing.
   push:
-    branches: [main]
-    # A release: `git tag v1.2.0 && git push origin v1.2.0` deploys production.
-    tags: ['v*']
+    tags: ['test-v*', 'prod-v*']
   # Contentful webhook fires this so publishing rebuilds both sites.
   repository_dispatch:
     types: [contentful-publish]
@@ -23,14 +24,14 @@ permissions:
 
 jobs:
   deploy:
-    # main is test and a v* tag is production. A push to main deploys test; a
-    # pushed tag deploys production. A Contentful publish deploys both, each from
-    # its own code: test from main, production from the newest v* tag, so a
-    # content change never ships unreleased code. A manual run deploys the one
-    # environment it names, by the same rule. GitHub's required-reviewer rule
-    # needs a paid plan on private repos, so the tag is the gate, and production
-    # builds with REQUIRE_CMS_CONTENT so a publish that empties a type fails
-    # rather than shipping placeholders.
+    # Each environment runs only tagged code: test-v* for test, prod-v* for
+    # production. A pushed tag deploys its environment. A Contentful publish
+    # deploys both, each from its own newest tag, so a content change never ships
+    # unreleased code. A manual run deploys the environment it names, from the tag
+    # it was run on or else that environment's newest. GitHub's required-reviewer
+    # rule needs a paid plan on private repos, so the tag is the gate, and
+    # production builds with REQUIRE_CMS_CONTENT so a publish that empties a type
+    # fails rather than shipping placeholders.
     strategy:
       # One failing must not cancel the other: a production build that refuses
       # placeholder content should still let test show the draft.
@@ -40,7 +41,7 @@ jobs:
           ${{ fromJSON(
             github.event_name == 'workflow_dispatch' && format('["{0}"]', github.event.inputs.environment)
             || github.event_name == 'repository_dispatch' && '["test","production"]'
-            || startsWith(github.ref, 'refs/tags/v') && '["production"]'
+            || startsWith(github.ref, 'refs/tags/prod-v') && '["production"]'
             || '["test"]'
           ) }}
     # Four entries published in three minutes used to queue four deploys, the last
@@ -62,30 +63,28 @@ jobs:
           fetch-depth: 1
           fetch-tags: true
 
-      # Production never builds an untagged commit. A tag push already has its
-      # commit checked out; anything else (a publish, a manual run from main)
-      # switches to the newest v* tag. Test always builds what it was given.
+      # Neither environment builds an untagged commit. A tag push already has its
+      # commit checked out; anything else (a publish, a manual run) switches to
+      # the environment's newest tag. -v:refname sorts the numbers as versions, so
+      # 0.0.10 comes after 0.0.9.
       - name: Resolve release
         id: release
         run: |
           set -euo pipefail
           trap 'echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' EXIT
-          if [ "${{ env.IS_PROD }}" != "true" ]; then
-            echo "name=main@${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          PREFIX=${{ env.IS_PROD == 'true' && 'prod-v' || 'test-v' }}
+          if [[ "$GITHUB_REF" == "refs/tags/$PREFIX"* ]]; then
             echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git fetch --depth=1 origin '+refs/tags/v*:refs/tags/v*'
-          TAG=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          git fetch --depth=1 origin "+refs/tags/$PREFIX*:refs/tags/$PREFIX*"
+          TAG=$(git tag -l "$PREFIX*" --sort=-v:refname | head -n1)
           if [ -z "$TAG" ]; then
-            echo "::error::No v* tag exists, so there is no release to deploy to production. Tag one: git tag v0.1.0 && git push origin v0.1.0"
+            echo "::error::No $PREFIX* tag exists, so there is nothing released to deploy. Tag one: git tag ${PREFIX}0.0.1 && git push origin ${PREFIX}0.0.1"
             exit 1
           fi
           git checkout --quiet "$TAG"
-          echo "::notice::Production builds $TAG"
+          echo "::notice::Building $TAG"
           echo "name=$TAG" >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@v4
