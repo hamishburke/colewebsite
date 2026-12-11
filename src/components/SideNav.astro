@@ -33,10 +33,18 @@ const items = [
   // BASE + PEAK at the crest, falling off over about one item either side.
   // The wave exists only while something moves: scrolling, or a pointer over the
   // menu. Once the page is still, the rules settle flat (Cole's "stationary").
-  const BASE = 0.55;
-  const PEAK = 0.45;
+  const BASE = 0.5;
+  const PEAK = 0.3;
   const SPREAD = 0.8;
   const SETTLE_AFTER_MS = 200;
+  // Leaving the hero draws the rules out from the left one after another, tied
+  // to scroll position rather than a timed fade, so scrolling back retracts them
+  // in reverse and a half-scrolled hero shows a half-drawn menu.
+  const REVEAL_FROM = 0.25;
+  const REVEAL_TO = 0.8;
+  const STAGGER = 0.35;
+  const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+  const smooth = (x: number) => x * x * (3 - 2 * x);
 
   function setupSideNav() {
     const nav = document.querySelector<HTMLElement>('[data-side-nav]');
@@ -89,18 +97,25 @@ const items = [
       const scrolling = performance.now() - lastScroll < SETTLE_AFTER_MS;
       const wanted = pointer !== null || scrolling ? 1 : 0;
       energy = still ? wanted : energy + (wanted - energy) * 0.12;
+      const position = scrollCrest();
+      const reveal = clamp01((position - REVEAL_FROM) / (REVEAL_TO - REVEAL_FROM));
       lines.forEach((line, i) => {
         const d = (i - crest) / SPREAD;
-        line.style.transform = `scaleX(${BASE + PEAK * energy * Math.exp(-d * d)})`;
+        const drawn = smooth(
+          clamp01(reveal * (1 + STAGGER * (lines.length - 1)) - i * STAGGER),
+        );
+        const length = BASE + PEAK * energy * Math.exp(-d * d);
+        line.style.transform = `scaleX(${length * drawn})`;
+        line.style.opacity = String(drawn);
       });
-      const current = Math.round(scrollCrest());
+      const current = Math.round(position);
       const hovered = pointer === null ? -1 : Math.round(crest);
       links.forEach((link, i) => {
         if (i === current) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
         link.toggleAttribute('data-aimed', i === hovered);
       });
-      nav.dataset.onHero = String(scrollCrest() < 0.25);
+      nav.dataset.onHero = String(reveal < 0.9);
       const moving =
         scrolling ||
         Math.abs(target - crest) > 0.001 ||
@@ -145,17 +160,19 @@ const items = [
 
 <style>
   .side-nav {
-    --side-nav-width: 9rem;
+    --side-nav-width: 5rem;
     position: fixed;
     z-index: 5;
     top: 50%;
     left: 1.5rem;
     transform: translateY(-50%);
-    transition: opacity 300ms ease;
+  }
+  /* Before the script runs, and until the rules are fully drawn. */
+  .side-nav:not([data-on-hero]) {
+    opacity: 0;
   }
   .side-nav[data-on-hero='true'],
   .side-nav:not([data-on-hero]) {
-    opacity: 0;
     pointer-events: none;
   }
   .side-nav ul {
@@ -167,7 +184,7 @@ const items = [
     display: grid;
     padding: 0.3rem 0;
     color: var(--lab-ink, #262626);
-    font: 500 0.95rem/1.1 var(--display-font, Arial, sans-serif);
+    font: 500 0.85rem/1.1 var(--display-font, Arial, sans-serif);
     letter-spacing: var(--lab-display-tracking, -0.02em);
   }
   .side-nav__label {
@@ -183,10 +200,10 @@ const items = [
   /* Scaled, not resized, so the wave never reflows the labels. */
   .side-nav__line {
     width: var(--side-nav-width);
-    height: 3px;
-    border-radius: 2px;
-    background: color-mix(in srgb, currentColor 65%, transparent);
-    transform: scaleX(0.55);
+    height: 2px;
+    border-radius: 1px;
+    background: color-mix(in srgb, currentColor 40%, transparent);
+    transform: scaleX(0);
     transform-origin: left;
     transition: background-color 150ms ease;
   }
@@ -213,7 +230,7 @@ const items = [
   }
   @media (hover: none) {
     .side-nav {
-      --side-nav-width: 4rem;
+      --side-nav-width: 3.5rem;
       left: 0.75rem;
     }
   }
