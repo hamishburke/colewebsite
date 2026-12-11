@@ -69,6 +69,11 @@ const items = [
     // wave moves continuously between items instead of jumping.
     const scrollCrest = () => {
       const middle = innerHeight / 2;
+      // Above the first section (the intro sits there) the index goes negative
+      // rather than falling through to the last item, which would read as fully
+      // scrolled and draw the menu in over the intro.
+      const first = sections[0]?.getBoundingClientRect();
+      if (first && middle < first.top) return (middle - first.top) / first.height - 0.5;
       for (let i = 0; i < sections.length; i++) {
         const box = sections[i]?.getBoundingClientRect();
         if (box && box.top <= middle && box.bottom > middle)

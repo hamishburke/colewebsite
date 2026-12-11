@@ -9,3 +9,6 @@ infra/cdk.out
 # Generated: one rendered copy of every route, extracted from dist/. Prettier
 # reformatting it only makes the next regeneration a diff.
 docs/design/wireframe-preview.html
+# Generated: paths traced from Cole's hero intro storyboard. One very long line
+# per layer is the point.
+src/lib/hero/intro-art.ts
