@@ -1,8 +1,10 @@
 ---
 /*
- * A line menu: one rule per section, with its label revealed on hover or focus.
- * Modelled on the Framer "line menu" Cole pointed at, and larger than it, because
- * he found that one too subtle. Hidden while the hero is on screen.
+ * A line menu, from Cole's mock-up: one rule per section, left-anchored, whose
+ * lengths make a wave. At rest the wave sits on the scroll position and rolls as
+ * the page moves; on hover the menu expands to show labels above the rules and
+ * the wave follows the pointer, with the rule under it in orange. Hidden while
+ * the hero is on screen.
  */
 const items = [
   { id: 'hero', label: 'Home' },
@@ -17,8 +19,8 @@ const items = [
       items.map(({ id, label }) => (
         <li>
           <a href={`#${id}`} data-side-nav-link={id}>
-            <span class="side-nav__line" aria-hidden="true" />
             <span class="side-nav__label">{label}</span>
+            <span class="side-nav__line" aria-hidden="true" />
           </a>
         </li>
       ))
@@ -27,40 +29,107 @@ const items = [
 </nav>
 
 <script>
+  // Rule length as a fraction of its full width: BASE everywhere, up to
+  // BASE + PEAK at the crest, falling off over about one item either side.
+  const BASE = 0.55;
+  const PEAK = 0.45;
+  const SPREAD = 0.8;
+
   function setupSideNav() {
     const nav = document.querySelector<HTMLElement>('[data-side-nav]');
     if (!nav || nav.dataset.ready) return;
     nav.dataset.ready = '';
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-side-nav-link]')];
-    const sections = links
-      .map((link) => document.getElementById(link.dataset.sideNavLink!))
-      .filter((section): section is HTMLElement => !!section);
-    const visible = new Map<string, number>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          visible.set(entry.target.id, entry.intersectionRatio);
-        // The section filling most of the screen is the current one.
-        const [current] = [...visible].sort((a, b) => b[1] - a[1])[0] ?? [];
-        links.forEach((link) => {
-          if (link.dataset.sideNavLink === current)
-            link.setAttribute('aria-current', 'true');
-          else link.removeAttribute('aria-current');
-        });
-        nav.dataset.onHero = String(current === 'hero');
-      },
-      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    const lines = links.map((link) =>
+      link.querySelector<HTMLElement>('.side-nav__line')!,
     );
-    sections.forEach((section) => observer.observe(section));
-    document.addEventListener('astro:before-swap', () => observer.disconnect(), {
-      once: true,
-    });
+    const sections = links.map((link) =>
+      document.getElementById(link.dataset.sideNavLink!),
+    );
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let pointer: number | null = null;
+    let crest = 0;
+    let frame = 0;
+
+    // Fractional index of the section under the middle of the viewport, so the
+    // wave moves continuously between items instead of jumping.
+    const scrollCrest = () => {
+      const middle = innerHeight / 2;
+      for (let i = 0; i < sections.length; i++) {
+        const box = sections[i]?.getBoundingClientRect();
+        if (box && box.top <= middle && box.bottom > middle)
+          return i + (middle - box.top) / box.height - 0.5;
+      }
+      return sections.length - 1;
+    };
+
+    const pointerCrest = (y: number) => {
+      const centres = lines.map((line) => {
+        const box = line.getBoundingClientRect();
+        return box.top + box.height / 2;
+      });
+      let previous = -Infinity;
+      for (const [i, centre] of centres.entries()) {
+        if (y <= centre)
+          return i === 0 ? 0 : i - 1 + (y - previous) / (centre - previous);
+        previous = centre;
+      }
+      return centres.length - 1;
+    };
+
+    const draw = () => {
+      const target = pointer === null ? scrollCrest() : pointerCrest(pointer);
+      crest = still ? target : crest + (target - crest) * 0.2;
+      lines.forEach((line, i) => {
+        const d = (i - crest) / SPREAD;
+        line.style.transform = `scaleX(${BASE + PEAK * Math.exp(-d * d)})`;
+      });
+      const current = Math.round(scrollCrest());
+      const hovered = pointer === null ? -1 : Math.round(crest);
+      links.forEach((link, i) => {
+        if (i === current) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+        link.toggleAttribute('data-aimed', i === hovered);
+      });
+      nav.dataset.onHero = String(scrollCrest() < 0.25);
+      frame = Math.abs(target - crest) > 0.001 ? requestAnimationFrame(draw) : 0;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      pointer = event.clientY;
+      schedule();
+    };
+    const onLeave = () => {
+      pointer = null;
+      schedule();
+    };
+    nav.addEventListener('pointermove', onMove);
+    nav.addEventListener('pointerleave', onLeave);
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    crest = scrollCrest();
+    schedule();
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        removeEventListener('scroll', schedule);
+        removeEventListener('resize', schedule);
+        cancelAnimationFrame(frame);
+      },
+      { once: true },
+    );
   }
   document.addEventListener('astro:page-load', setupSideNav);
 </script>
 
 <style>
   .side-nav {
+    --side-nav-width: 9rem;
     position: fixed;
     z-index: 5;
     top: 50%;
@@ -75,58 +144,61 @@ const items = [
   }
   .side-nav ul {
     display: grid;
-    gap: 1.1rem;
-    justify-items: start;
+    gap: 0.6rem;
+    transition: gap 250ms ease;
   }
   .side-nav a {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.35rem 0;
+    display: grid;
+    padding: 0.3rem 0;
     color: var(--lab-ink, #262626);
-    font: 600 0.95rem/1 var(--display-font, Arial, sans-serif);
+    font: 500 0.95rem/1.1 var(--display-font, Arial, sans-serif);
     letter-spacing: var(--lab-display-tracking, -0.02em);
-    text-transform: uppercase;
-  }
-  /* Scaled, not resized, so every label starts at the same x on the left edge. */
-  .side-nav__line {
-    width: 3.5rem;
-    height: 3px;
-    background: currentColor;
-    opacity: 0.35;
-    transform: scaleX(0.64);
-    transform-origin: left;
-    transition:
-      transform 250ms ease,
-      opacity 250ms ease;
   }
   .side-nav__label {
+    /* Collapsed, the label takes no height, so the rules sit close together. */
+    max-height: 0;
+    overflow: hidden;
     opacity: 0;
-    transform: translateX(-0.5rem);
     transition:
-      opacity 250ms ease,
-      transform 250ms ease;
+      max-height 250ms ease,
+      opacity 200ms ease,
+      margin 250ms ease;
   }
-  .side-nav a[aria-current] .side-nav__line {
-    transform: none;
-    opacity: 1;
+  /* Scaled, not resized, so the wave never reflows the labels. */
+  .side-nav__line {
+    width: var(--side-nav-width);
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, currentColor 65%, transparent);
+    transform: scaleX(0.55);
+    transform-origin: left;
+    transition: background-color 150ms ease;
   }
-  /* Hovering the menu reveals every label, so the whole menu reads at once. */
+  .side-nav:hover ul,
+  .side-nav:focus-within ul {
+    gap: 1rem;
+  }
   .side-nav:hover .side-nav__label,
   .side-nav:focus-within .side-nav__label {
+    max-height: 1.5em;
+    margin-bottom: 0.4rem;
     opacity: 1;
-    transform: none;
   }
-  .side-nav a:hover .side-nav__line,
+  .side-nav a[aria-current] .side-nav__label {
+    font-weight: 700;
+  }
+  .side-nav a[data-aimed] .side-nav__label,
+  .side-nav a:focus-visible .side-nav__label {
+    font-weight: 700;
+  }
+  .side-nav a[data-aimed] .side-nav__line,
   .side-nav a:focus-visible .side-nav__line {
-    opacity: 1;
+    background: #bf3706;
   }
   @media (hover: none) {
     .side-nav {
+      --side-nav-width: 4rem;
       left: 0.75rem;
-    }
-    .side-nav__line {
-      width: 2.25rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
