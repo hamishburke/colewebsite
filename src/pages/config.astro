@@ -10,7 +10,7 @@ import { IS_PREVIEW, SITE } from '~/lib/site';
  * the build's settings and not anything live. Only non-secret values: no token,
  * and no space id, goes in here, because production serves this page publicly.
  */
-const sha = process.env.GITHUB_SHA;
+const sha = process.env.SITE_COMMIT || process.env.GITHUB_SHA;
 const runId = process.env.GITHUB_RUN_ID;
 const repo = process.env.GITHUB_REPOSITORY;
 
@@ -26,6 +26,7 @@ const config = {
     requireCmsContent: import.meta.env.REQUIRE_CMS_CONTENT === 'true',
   },
   build: {
+    release: process.env.SITE_RELEASE ?? 'local',
     time: new Date().toISOString(),
     commit: sha ?? 'local',
     run: runId && repo ? `https://github.com/${repo}/actions/runs/${runId}` : 'local',

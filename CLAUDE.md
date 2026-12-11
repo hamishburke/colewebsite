@@ -11,6 +11,11 @@ pnpm verify    # format:check + lint + astro check — run before calling anythi
 pnpm check     # astro check on its own
 ```
 
+Releases are tags, and merging to `main` deploys nothing. A pushed `test-v*` tag
+deploys test and a `prod-v*` tag deploys production
+(`git tag prod-v0.0.2 && git push origin prod-v0.0.2`). A Contentful publish
+rebuilds each environment from its own newest tag.
+
 Infrastructure is a separate pnpm project. Install and run it from inside
 `infra/`, and use `pnpm exec cdk`, never `npx cdk`.
 

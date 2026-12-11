@@ -1,8 +1,11 @@
 name: Deploy
 
 on:
+  # A release is a tag: `git tag test-v0.0.1 && git push origin test-v0.0.1`
+  # deploys test, and prod-v0.0.1 deploys production. Merging to main deploys
+  # nothing.
   push:
-    branches: [main]
+    tags: ['test-v*', 'prod-v*']
   # Contentful webhook fires this so publishing rebuilds both sites.
   repository_dispatch:
     types: [contentful-publish]
@@ -21,12 +24,14 @@ permissions:
 
 jobs:
   deploy:
-    # A push deploys test. A Contentful publish deploys test and production, so
-    # Cole's content reaches the live site without anyone running a workflow. A
-    # manual run deploys the one environment it names. GitHub's required-reviewer
-    # rule needs a paid plan on private repos, so there is no approval gate:
-    # production builds with REQUIRE_CMS_CONTENT, which is what stops a publish
-    # that leaves a type empty from shipping placeholders.
+    # Each environment runs only tagged code: test-v* for test, prod-v* for
+    # production. A pushed tag deploys its environment. A Contentful publish
+    # deploys both, each from its own newest tag, so a content change never ships
+    # unreleased code. A manual run deploys the environment it names, from the tag
+    # it was run on or else that environment's newest. GitHub's required-reviewer
+    # rule needs a paid plan on private repos, so the tag is the gate, and
+    # production builds with REQUIRE_CMS_CONTENT so a publish that empties a type
+    # fails rather than shipping placeholders.
     strategy:
       # One failing must not cancel the other: a production build that refuses
       # placeholder content should still let test show the draft.
@@ -36,6 +41,7 @@ jobs:
           ${{ fromJSON(
             github.event_name == 'workflow_dispatch' && format('["{0}"]', github.event.inputs.environment)
             || github.event_name == 'repository_dispatch' && '["test","production"]'
+            || startsWith(github.ref, 'refs/tags/prod-v') && '["production"]'
             || '["test"]'
           ) }}
     # Four entries published in three minutes used to queue four deploys, the last
@@ -52,6 +58,35 @@ jobs:
       IS_PROD: ${{ matrix.environment == 'production' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Tags are needed to find the newest release; history is not.
+          fetch-depth: 1
+          fetch-tags: true
+
+      # Neither environment builds an untagged commit. A tag push already has its
+      # commit checked out; anything else (a publish, a manual run) switches to
+      # the environment's newest tag. -v:refname sorts the numbers as versions, so
+      # 0.0.10 comes after 0.0.9.
+      - name: Resolve release
+        id: release
+        run: |
+          set -euo pipefail
+          trap 'echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' EXIT
+          PREFIX=${{ env.IS_PROD == 'true' && 'prod-v' || 'test-v' }}
+          if [[ "$GITHUB_REF" == "refs/tags/$PREFIX"* ]]; then
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --depth=1 origin "+refs/tags/$PREFIX*:refs/tags/$PREFIX*"
+          TAG=$(git tag -l "$PREFIX*" --sort=-v:refname | head -n1)
+          if [ -z "$TAG" ]; then
+            echo "::error::No $PREFIX* tag exists, so there is nothing released to deploy. Tag one: git tag ${PREFIX}0.0.1 && git push origin ${PREFIX}0.0.1"
+            exit 1
+          fi
+          git checkout --quiet "$TAG"
+          echo "::notice::Building $TAG"
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -92,6 +127,11 @@ jobs:
           # /api/subscribe once the infra deploy has created it. Unset, the
           # notify-me form is not rendered, so set it only after that deploy.
           PUBLIC_SIGNUP_ENDPOINT: ${{ vars.SIGNUP_ENDPOINT }}
+          # Shown on /config, so a deployed page says which release it is.
+          SITE_RELEASE: ${{ steps.release.outputs.name }}
+          # GITHUB_SHA is the commit that triggered the run, which is main's head
+          # on a publish; this is the one actually built.
+          SITE_COMMIT: ${{ steps.release.outputs.commit }}
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           # One content environment. Test and production differ only in how they
           # read it: Preview returns drafts, Delivery returns published entries.
