@@ -7,6 +7,8 @@ import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as targets from 'aws-cdk-lib/aws-route53-targets';
+import * as iam from 'aws-cdk-lib/aws-iam';
+import { Signup, type SignupProps } from './signup.js';
 import type { Construct } from 'constructs';
 
 export interface SiteStackProps extends StackProps {
@@ -36,6 +38,8 @@ export interface SiteStackProps extends StackProps {
    * not a rebuild.
    */
   readonly manageDns?: boolean;
+  /** The notify-me endpoint at /api/subscribe. Absent, the site has none. */
+  readonly signup?: Omit<SignupProps, 'siteEnv'>;
 }
 
 export class SiteStack extends Stack {
@@ -66,16 +70,37 @@ export class SiteStack extends Stack {
       ? this.authCookieFunction(props.basicAuthHeader)
       : undefined;
 
+    const headers = this.securityHeaders(props.noindex ?? false, !isProduction);
+    const signup = props.signup
+      ? new Signup(this, 'Signup', { ...props.signup, siteEnv: props.siteEnv })
+      : undefined;
+
     const distribution = new cloudfront.Distribution(this, 'SiteDistribution', {
+      additionalBehaviors: signup
+        ? {
+            // No viewer function here: both of them rewrite extensionless paths to
+            // /index.html, which would send /api/subscribe to a file that does not
+            // exist. So the test site's API is not behind basic auth; it writes
+            // only to the test table.
+            '/api/*': {
+              origin: origins.FunctionUrlOrigin.withOriginAccessControl(signup.url),
+              viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+              allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+              cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+              // The Lambda URL's own hostname has to reach it for SigV4 to match,
+              // so the viewer's Host header must not be forwarded.
+              originRequestPolicy:
+                cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+              responseHeadersPolicy: headers,
+            },
+          }
+        : undefined,
       defaultBehavior: {
         // withOriginAccessControl, not the legacy origin access identity.
         origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        responseHeadersPolicy: this.securityHeaders(
-          props.noindex ?? false,
-          !isProduction,
-        ),
+        responseHeadersPolicy: headers,
         compress: true,
         functionAssociations: [
           {
@@ -134,6 +159,17 @@ export class SiteStack extends Stack {
         zone,
         recordName: props.domainName,
         target: recordTarget,
+      });
+    }
+
+    if (signup) {
+      // Since October 2025 a function URL call needs lambda:InvokeFunction as well
+      // as lambda:InvokeFunctionUrl. The OAC origin grants only the second, and the
+      // missing one shows up as a 403 from CloudFront with nothing in the logs.
+      signup.fn.addPermission('CloudFrontInvokeFunction', {
+        principal: new iam.ServicePrincipal('cloudfront.amazonaws.com'),
+        action: 'lambda:InvokeFunction',
+        sourceArn: `arn:aws:cloudfront::${this.account}:distribution/${distribution.distributionId}`,
       });
     }
 

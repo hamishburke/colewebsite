@@ -4,6 +4,7 @@ import { SiteStack } from '../lib/site-stack.js';
 import { RedirectStack } from '../lib/redirect-stack.js';
 import { ExternalDnsStack } from '../lib/external-dns-stack.js';
 import { GithubOidcStack } from '../lib/github-oidc-stack.js';
+import { MailStack } from '../lib/mail-stack.js';
 
 const app = new App();
 
@@ -83,6 +84,20 @@ function defineSiteStacks(
     .filter((address) => address.length > 0);
   const apexIsExternal = externalApexIps.length > 0;
 
+  // Optional, so every existing deploy command keeps working without it: no
+  // address, no mail stack and no /api/subscribe on either site.
+  const signupNotifyEmail = optional('signupNotifyEmail');
+  const mail = signupNotifyEmail
+    ? new MailStack(app, 'ColeAndersonMail', {
+        env,
+        hostedZone,
+        notifyTo: signupNotifyEmail,
+      })
+    : undefined;
+  const signup = signupNotifyEmail
+    ? { notifyTo: signupNotifyEmail, notifyFrom: `notify@${hostedZone.zoneName}` }
+    : undefined;
+
   const prod = new SiteStack(app, 'ColeAndersonProd', {
     env,
     siteEnv: 'prod',
@@ -90,9 +105,10 @@ function defineSiteStacks(
     hostedZone,
     certificateArn,
     manageDns: !apexIsExternal,
+    signup,
   });
 
-  new SiteStack(app, 'ColeAndersonTest', {
+  const test = new SiteStack(app, 'ColeAndersonTest', {
     env,
     siteEnv: 'test',
     domainName: `test.${hostedZone.zoneName}`,
@@ -101,7 +117,13 @@ function defineSiteStacks(
     // Pass with: -c basicAuthHeader="Basic $(printf 'cole:pw' | base64)"
     basicAuthHeader: required('basicAuthHeader'),
     noindex: true,
+    signup,
   });
+
+  if (mail) {
+    prod.addStackDependency(mail, 'sends as the SES domain identity');
+    test.addStackDependency(mail, 'sends as the SES domain identity');
+  }
 
   // www 301s at the apex rather than serving it, so one hostname carries every
   // search signal. The wildcard half of the shared certificate already covers

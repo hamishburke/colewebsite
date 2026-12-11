@@ -64,7 +64,7 @@ stylesheet imports it, so it emits nothing. `lib/theme.ts` (the CMS palette →
 
 ### Infrastructure
 
-Six CDK stacks in `infra/`. The site stacks declare themselves only when
+Seven CDK stacks in `infra/` (the mail stack only with `signupNotifyEmail`). The site stacks declare themselves only when
 `zoneName`, `hostedZoneId` and `certificateArn` are all in context, so the app
 still synthesises with none of them set. All three exist, the certificate is
 `ISSUED`, the domain is delegated to Route 53 and everything is deployed.

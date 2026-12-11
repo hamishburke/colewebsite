@@ -55,6 +55,9 @@ jobs:
       # settings change and not a commit. Do not empty it by forgetting: the run
       # would fail creating an alias over records another stack still owns.
       #
+      # SIGNUP_NOTIFY_EMAIL is Cole's inbox for notify-me signups. Empty, there is
+      # no mail stack and no /api/subscribe on either site.
+      #
       # --all is a deploy-only option. `cdk diff` already diffs every stack in the
       # app, and passing it there earns "Unknown option(s): --all" and nothing else.
       - name: Run CDK
@@ -70,4 +73,5 @@ jobs:
             -c externalApexIps='${{ vars.EXTERNAL_APEX_IPS }}' \
             -c oidcProviderArn=${{ secrets.OIDC_PROVIDER_ARN }} \
             -c ownerId=${{ github.repository_owner_id }} \
-            -c repositoryId=${{ github.repository_id }}
+            -c repositoryId=${{ github.repository_id }} \
+            -c signupNotifyEmail='${{ vars.SIGNUP_NOTIFY_EMAIL }}'

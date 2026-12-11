@@ -169,6 +169,30 @@ Treat the credential as a lock on a door, not a vault. It is substituted into th
 CloudFront Function source at synth time, because those functions cannot read
 Secrets Manager or make network calls.
 
+## The notify-me endpoint
+
+`-c signupNotifyEmail=<Cole's address>` adds the `ColeAndersonMail` stack (SES
+domain identity with DKIM records, plus Cole's address as a recipient identity)
+and an `/api/*` behaviour on both distributions. That behaviour points at a
+Lambda function URL (`functions/signup/`) through origin access control, and the
+function writes to a DynamoDB table per environment. Production's table is
+retained on stack deletion.
+
+Three things that fail quietly:
+
+- **The account is in the SES sandbox.** Cole must click the verification link
+  AWS emails him before any notification is delivered; until then the signup is
+  still stored and the send is logged as an error. Mailing the list when the site
+  launches needs production access, requested in the SES console.
+- **The browser sends `x-amz-content-sha256`.** CloudFront cannot hash a POST
+  body when signing for a function URL, so `ComingSoon.astro` does it. Drop the
+  header and every submit is a 403.
+- **`/api/*` has no viewer function.** Both functions rewrite extensionless paths
+  to `/index.html`. The test API is therefore not behind basic auth.
+
+Set the `SIGNUP_ENDPOINT` repository variable to `/api/subscribe` only after the
+deploy that creates it; the form is hidden while it is unset.
+
 ## Two things not to change without reading why
 
 **`PRICE_CLASS_ALL`.** Australia and New Zealand edge locations are excluded from
