@@ -74,13 +74,14 @@ Seven CDK stacks in `infra/` (the mail stack only with `signupNotifyEmail`). The
 still synthesises with none of them set. All three exist, the certificate is
 `ISSUED`, the domain is delegated to Route 53 and everything is deployed.
 
-**The apex is not this site.** `coleanderson.nz` and `www` are served by Cole's
-Adobe Portfolio until this one replaces it; `test.coleanderson.nz` is this site.
-The prod distribution and bucket stay deployed with no DNS pointing at them, so
-the handover in either direction is a DNS change and nothing else. It is one
-repository variable, `EXTERNAL_APEX_IPS` — read "Who serves the apex" in
-`infra/README.md` before touching the apex records, the AAAA absence or the
-stack dependency, each of which fails quietly if got wrong.
+**The apex is this site** since 2026-12-11, showing the coming-soon page
+(`PUBLIC_COMING_SOON`). Cole's Adobe Portfolio used to hold `coleanderson.nz`, and
+handing the apex back to an external host is one repository variable,
+`EXTERNAL_APEX_IPS`. Read "Who serves the apex" in `infra/README.md` before
+touching the apex records, the AAAA absence or the stack dependency, each of
+which fails quietly if got wrong. Taking the apex back from an external host
+needs `cdk destroy ColeAndersonExternalDns` first: `deploy --all` never deletes
+a stack that has left the app, and its A records block the alias.
 
 Read `infra/README.md` before changing anything there — `PRICE_CLASS_ALL`, the
 real-404 behaviour, the OIDC provider import and the role-name suffixes each
