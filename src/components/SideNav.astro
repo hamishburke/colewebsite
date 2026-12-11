@@ -31,9 +31,12 @@ const items = [
 <script>
   // Rule length as a fraction of its full width: BASE everywhere, up to
   // BASE + PEAK at the crest, falling off over about one item either side.
+  // The wave exists only while something moves: scrolling, or a pointer over the
+  // menu. Once the page is still, the rules settle flat (Cole's "stationary").
   const BASE = 0.55;
   const PEAK = 0.45;
   const SPREAD = 0.8;
+  const SETTLE_AFTER_MS = 200;
 
   function setupSideNav() {
     const nav = document.querySelector<HTMLElement>('[data-side-nav]');
@@ -50,6 +53,8 @@ const items = [
 
     let pointer: number | null = null;
     let crest = 0;
+    let energy = 0;
+    let lastScroll = -Infinity;
     let frame = 0;
 
     // Fractional index of the section under the middle of the viewport, so the
@@ -81,9 +86,12 @@ const items = [
     const draw = () => {
       const target = pointer === null ? scrollCrest() : pointerCrest(pointer);
       crest = still ? target : crest + (target - crest) * 0.2;
+      const scrolling = performance.now() - lastScroll < SETTLE_AFTER_MS;
+      const wanted = pointer !== null || scrolling ? 1 : 0;
+      energy = still ? wanted : energy + (wanted - energy) * 0.12;
       lines.forEach((line, i) => {
         const d = (i - crest) / SPREAD;
-        line.style.transform = `scaleX(${BASE + PEAK * Math.exp(-d * d)})`;
+        line.style.transform = `scaleX(${BASE + PEAK * energy * Math.exp(-d * d)})`;
       });
       const current = Math.round(scrollCrest());
       const hovered = pointer === null ? -1 : Math.round(crest);
@@ -93,7 +101,11 @@ const items = [
         link.toggleAttribute('data-aimed', i === hovered);
       });
       nav.dataset.onHero = String(scrollCrest() < 0.25);
-      frame = Math.abs(target - crest) > 0.001 ? requestAnimationFrame(draw) : 0;
+      const moving =
+        scrolling ||
+        Math.abs(target - crest) > 0.001 ||
+        Math.abs(wanted - energy) > 0.001;
+      frame = moving ? requestAnimationFrame(draw) : 0;
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(draw);
@@ -103,13 +115,17 @@ const items = [
       pointer = event.clientY;
       schedule();
     };
+    const onScroll = () => {
+      lastScroll = performance.now();
+      schedule();
+    };
     const onLeave = () => {
       pointer = null;
       schedule();
     };
     nav.addEventListener('pointermove', onMove);
     nav.addEventListener('pointerleave', onLeave);
-    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', schedule);
     crest = scrollCrest();
     schedule();
@@ -117,7 +133,7 @@ const items = [
     document.addEventListener(
       'astro:before-swap',
       () => {
-        removeEventListener('scroll', schedule);
+        removeEventListener('scroll', onScroll);
         removeEventListener('resize', schedule);
         cancelAnimationFrame(frame);
       },
