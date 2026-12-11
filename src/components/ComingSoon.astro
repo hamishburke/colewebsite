@@ -1,0 +1,142 @@
+---
+import { SITE } from '~/lib/site';
+
+/*
+ * Posts to an endpoint that step 3 of the release plan builds. Unset, the form
+ * is left out rather than shown and broken. CSP is `connect-src 'self'`, so the
+ * endpoint has to be served from this origin (a CloudFront behaviour), not a
+ * bare API Gateway or Lambda URL.
+ */
+const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefined;
+---
+
+<section class="coming-soon page" id="coming-soon">
+  <p class="coming-soon__quip">
+    Thoughtful things take time&hellip; in the meantime, visit my temporary portfolio
+    site.
+  </p>
+
+  {
+    SITE.temporaryPortfolio ? (
+      <a class="coming-soon__portfolio" href={SITE.temporaryPortfolio}>
+        <span class="slot">[Cole's icon / gif]</span>
+        <span>Temporary portfolio</span>
+      </a>
+    ) : (
+      <span class="coming-soon__portfolio slot">
+        [button to Adobe Portfolio · Cole's icon / gif]
+      </span>
+    )
+  }
+
+  {
+    signupEndpoint && (
+      <form class="notify" method="post" action={signupEndpoint} data-notify>
+        <label class="notify__label" for="notify-email">
+          Notify me when it's done
+        </label>
+        <div class="notify__row">
+          <input
+            id="notify-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@example.com"
+          />
+          <button type="submit">Submit</button>
+        </div>
+        {/* Honeypot: hidden from people and from assistive tech, filled in by bots. */}
+        <div class="notify__trap" aria-hidden="true">
+          <label for="notify-website">Website</label>
+          <input
+            id="notify-website"
+            name="website"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+        <p class="notify__error" data-notify-error hidden>
+          That didn't go through. Try again in a moment.
+        </p>
+        <p class="notify__done" data-notify-done hidden>
+          I'll let you know (hopefully soon).
+        </p>
+      </form>
+    )
+  }
+</section>
+
+<script>
+  function setupNotify() {
+    const form = document.querySelector<HTMLFormElement>('[data-notify]');
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = '';
+    const done = form.querySelector<HTMLElement>('[data-notify-done]')!;
+    const error = form.querySelector<HTMLElement>('[data-notify-error]')!;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      error.hidden = true;
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        for (const child of form.children)
+          if (child !== done) (child as HTMLElement).hidden = true;
+        done.hidden = false;
+      } catch {
+        error.hidden = false;
+        button.disabled = false;
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', setupNotify);
+</script>
+
+<style>
+  .coming-soon {
+    min-height: var(--lab-section-height, 100svh);
+    gap: 2rem;
+  }
+  .coming-soon__quip {
+    max-width: 22ch;
+    margin: 0;
+    font-family: var(--display-font);
+    font-weight: var(--lab-display-weight, 900);
+    font-size: clamp(1.5rem, 5vw, 3.5rem);
+    line-height: 1.1;
+    letter-spacing: var(--lab-display-tracking, -0.045em);
+  }
+  .coming-soon__portfolio {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+  }
+  .notify {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+  }
+  .notify__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .notify__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  [hidden] {
+    display: none !important;
+  }
+</style>

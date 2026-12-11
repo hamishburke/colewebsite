@@ -9,6 +9,7 @@
  */
 export const COMING_SOON_ROUTES = [
   '/',
+  '/index.md',
   '/404',
   '/config',
   '/robots.txt',

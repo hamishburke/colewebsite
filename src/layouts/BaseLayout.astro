@@ -21,7 +21,7 @@ import { SITE } from '~/lib/site';
 import { getSiteSettings } from '~/lib/contentful';
 import { ClientRouter } from 'astro:transitions';
 import { panelTransition } from '~/lib/navigation';
-import { LAB_ENABLED } from '~/lib/lab/controls';
+import { LAB_DEFAULTS, LAB_ENABLED, labCustomProperties } from '~/lib/lab/controls';
 
 interface Props extends SeoInput {
   jsonLd?: Record<string, unknown>;
@@ -36,6 +36,15 @@ const seo = buildSeo(seoInput, {
   description: settings.seo.description,
   image: settings.seo.shareImage?.url,
 });
+
+/*
+ * Cole's chosen values are the lab's defaults, but applyLab() only sets them once
+ * the bundle runs. Rendering them here means a build with the lab off (production)
+ * paints with them from the first frame instead of the stylesheets' fallbacks.
+ */
+const labStyle = Object.entries(labCustomProperties(LAB_DEFAULTS))
+  .map(([name, value]) => `${name}:${value}`)
+  .join(';');
 ---
 
 <html
@@ -43,6 +52,7 @@ const seo = buildSeo(seoInput, {
   transition:name="root"
   transition:animate={panelTransition}
   data-lab={LAB_ENABLED ? '' : undefined}
+  style={labStyle}
 >
   <head>
     <meta charset="utf-8" />
@@ -66,6 +76,11 @@ const seo = buildSeo(seoInput, {
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {
+      seo.canonical === new URL('/', SITE.origin).href && (
+        <link rel="alternate" type="text/markdown" href="/index.md" />
+      )
+    }
 
     {
       jsonLd && (

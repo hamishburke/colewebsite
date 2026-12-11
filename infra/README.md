@@ -38,7 +38,7 @@ Nothing sensitive is committed. Every value comes from CDK context:
 ```bash
 pnpm exec cdk diff \
   -c account=025513282486 \
-  -c repository=Slaymish/colewebsite \
+  -c repository=hamishburke/colewebsite \
   -c oidcProviderArn=arn:aws:iam::025513282486:oidc-provider/token.actions.githubusercontent.com \
   -c zoneName=coleanderson.nz \
   -c hostedZoneId=Z0123456789ABCDEFGHIJ \

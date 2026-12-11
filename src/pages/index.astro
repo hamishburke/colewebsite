@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import HomeHero from '~/components/HomeHero.astro';
+import ComingSoon from '~/components/ComingSoon.astro';
+import ContactSection from '~/components/ContactSection.astro';
 import { getSiteSettings } from '~/lib/contentful';
 import { personJsonLd } from '~/lib/seo';
 import { SITE } from '~/lib/site';
@@ -21,10 +23,7 @@ const description = settings.seo.description ?? SITE.description;
 
   {
     COMING_SOON ? (
-      <section class="page" id="coming-soon">
-        <span class="wire-label">Coming soon</span>
-        <div class="slot">[quip · button to Adobe Portfolio · notify-me form]</div>
-      </section>
+      <ComingSoon />
     ) : (
       <>
         <a class="home-section home-word" id="design" href="/design">
@@ -45,10 +44,7 @@ const description = settings.seo.description ?? SITE.description;
 
   {
     COMING_SOON ? (
-      <section class="page" id="contact">
-        <span class="wire-label">Contact</span>
-        <div class="slot">[email · socials · CV]</div>
-      </section>
+      <ContactSection />
     ) : (
       <footer class="home-section" id="contact">
         <a class="home-word" href="/contact">

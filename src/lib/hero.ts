@@ -17,4 +17,4 @@ export const HERO_ILLUSTRATIONS = Object.entries(
   .map(([path, url]) => ({ id: path.split('/').pop()!.replace('.svg', ''), url }));
 
 export const HERO_ARTWORK = HERO_ILLUSTRATIONS.map(({ url }) => url);
-export const HERO_ROTATION = { interval: 0.65, reducedInterval: 4 } as const;
+export const HERO_ROTATION = { interval: 0.3, reducedInterval: 1 } as const;

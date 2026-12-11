@@ -123,7 +123,17 @@ const initialPhrase = HERO_PHRASES[0];
     }
     .hero__title {
       inset: 64% 4.5% 7%;
-      font-size: calc(min(11.5cqw, 8.5svh) * var(--lab-hero-scale, 1));
+      /*
+       * Cole's scale is tuned on a landscape screen. Here the title box is the
+       * full width and 29% of the height, so the size is also capped by both:
+       * the longest line ("CERTIFIABLY") fills the width at 11.5cqw, and three
+       * lines must fit the box's height at the chosen line height.
+       */
+      font-size: min(
+        11.5cqw,
+        calc(8.5svh * var(--lab-hero-scale, 1)),
+        calc(28svh / (3 * var(--lab-hero-line-height, 1)))
+      );
     }
   }
 </style>

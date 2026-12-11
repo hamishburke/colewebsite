@@ -3,7 +3,7 @@
 Update, 2026-11-01: the homepage hero now follows the supplied high-fidelity
 reference, with oversized three-line type and a blue SVG behind it. The
 wording is picked on each reload, while illustrations rotate at full opacity
-(0.65 s normally, 4 s for reduced motion). The illustration opens `/illustrations`,
+(0.3 s normally, 1 s for reduced motion). The illustration opens `/illustrations`,
 a scroll-driven space with a grid alternative; selecting artwork returns home with
 that illustration. Design and photography links are oversized words and navigate
 through spatial panels with their own URLs. Forward movement follows the section's

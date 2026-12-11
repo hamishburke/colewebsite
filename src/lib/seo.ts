@@ -62,17 +62,39 @@ export function personJsonLd(
   jobTitle: string,
   description: string,
   profiles: readonly string[] = SITE.profiles,
+  image?: string | null,
 ) {
+  const { person } = SITE;
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
+    // A fragment on the homepage, so other pages' JSON-LD can point at this node.
+    '@id': new URL('/#person', SITE.origin).href,
     name: SITE.name,
     jobTitle,
     description,
     url: SITE.origin,
-    address: { '@type': 'PostalAddress', addressCountry: 'NZ' },
+    ...(image ? { image: absolute(image) } : {}),
+    gender: person.gender,
+    nationality: { '@type': 'Country', name: person.nationality },
+    birthPlace: place(person.birthPlace),
+    homeLocation: place(person.home),
+    address: { '@type': 'PostalAddress', ...address(person.home) },
+    alumniOf: {
+      '@type': 'CollegeOrUniversity',
+      name: person.alumniOf.name,
+      sameAs: person.alumniOf.url,
+    },
     ...(profiles.length > 0 ? { sameAs: profiles } : {}),
   };
+}
+
+function address(where: { locality: string; country: string }) {
+  return { addressLocality: where.locality, addressCountry: where.country };
+}
+
+function place(where: { locality: string; country: string }) {
+  return { '@type': 'Place', address: { '@type': 'PostalAddress', ...address(where) } };
 }
 
 /** One project, so a shared project link can render as the work rather than the site. */

@@ -1,0 +1,64 @@
+---
+import { getSiteSettings } from '~/lib/contentful';
+
+const { contact, seo } = await getSiteSettings();
+---
+
+<section class="contact page" id="contact">
+  <h2 class="contact__title">Contact me</h2>
+  <ul class="bare contact__list">
+    <li>
+      {
+        contact.email ? (
+          <a href={`mailto:${contact.email}`}>{contact.email}</a>
+        ) : (
+          '[email]'
+        )
+      }
+    </li>
+    {
+      contact.phone && (
+        <li>
+          <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}>{contact.phone}</a>
+        </li>
+      )
+    }
+    <li>{contact.cvUrl ? <a href={contact.cvUrl}>CV</a> : '[CV]'}</li>
+    {
+      seo.profiles.length > 0 ? (
+        seo.profiles.map((profile) => (
+          <li>
+            <a href={profile} rel="me">
+              {new URL(profile).hostname.replace(/^www\./, '')}
+            </a>
+          </li>
+        ))
+      ) : (
+        <li>[socials]</li>
+      )
+    }
+  </ul>
+</section>
+
+<style>
+  .contact {
+    min-height: var(--lab-section-height, 100svh);
+  }
+  .contact__title {
+    margin: 0;
+    font-family: var(--display-font);
+    font-weight: var(--lab-display-weight, 900);
+    font-size: calc(clamp(1.5rem, 11vw, 16rem) * var(--lab-word-scale, 1));
+    line-height: 1;
+    letter-spacing: var(--lab-display-tracking, -0.045em);
+    text-transform: uppercase;
+  }
+  .contact__list {
+    display: grid;
+    gap: 0.5rem;
+    font-size: 1.25rem;
+  }
+  .contact__list a {
+    text-decoration: underline;
+  }
+</style>
