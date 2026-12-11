@@ -17,8 +17,8 @@ const items = [
       items.map(({ id, label }) => (
         <li>
           <a href={`#${id}`} data-side-nav-link={id}>
-            <span class="side-nav__label">{label}</span>
             <span class="side-nav__line" aria-hidden="true" />
+            <span class="side-nav__label">{label}</span>
           </a>
         </li>
       ))
@@ -64,7 +64,7 @@ const items = [
     position: fixed;
     z-index: 5;
     top: 50%;
-    right: 1.5rem;
+    left: 1.5rem;
     transform: translateY(-50%);
     transition: opacity 300ms ease;
   }
@@ -76,7 +76,7 @@ const items = [
   .side-nav ul {
     display: grid;
     gap: 1.1rem;
-    justify-items: end;
+    justify-items: start;
   }
   .side-nav a {
     display: flex;
@@ -88,24 +88,27 @@ const items = [
     letter-spacing: var(--lab-display-tracking, -0.02em);
     text-transform: uppercase;
   }
+  /* Scaled, not resized, so every label starts at the same x on the left edge. */
   .side-nav__line {
-    width: 2.25rem;
+    width: 3.5rem;
     height: 3px;
     background: currentColor;
     opacity: 0.35;
+    transform: scaleX(0.64);
+    transform-origin: left;
     transition:
-      width 250ms ease,
+      transform 250ms ease,
       opacity 250ms ease;
   }
   .side-nav__label {
     opacity: 0;
-    transform: translateX(0.5rem);
+    transform: translateX(-0.5rem);
     transition:
       opacity 250ms ease,
       transform 250ms ease;
   }
   .side-nav a[aria-current] .side-nav__line {
-    width: 3.5rem;
+    transform: none;
     opacity: 1;
   }
   /* Hovering the menu reveals every label, so the whole menu reads at once. */
@@ -120,10 +123,10 @@ const items = [
   }
   @media (hover: none) {
     .side-nav {
-      right: 0.75rem;
+      left: 0.75rem;
     }
     .side-nav__line {
-      width: 1.5rem;
+      width: 2.25rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
