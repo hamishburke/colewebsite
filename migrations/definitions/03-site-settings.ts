@@ -30,7 +30,9 @@ const definition: MigrationFunction = (migration) => {
     validations: [{ size: { max: LIMIT.bio } }],
   });
   settings.changeFieldControl('bio', 'builtin', 'multipleLine', {
-    helpText: 'A line or two under your name on the homepage. One paragraph.',
+    helpText:
+      'A line or two about you. One paragraph. Not shown on the coming-soon ' +
+      'site; it comes back with the full one.',
   });
 
   settings.createField('metaDescription', {
@@ -75,17 +77,17 @@ const definition: MigrationFunction = (migration) => {
   settings.changeFieldControl('profiles', 'builtin', 'tagEditor', {
     helpText:
       'Full web addresses, one per line — Instagram, Vimeo, LinkedIn. They appear ' +
-      'in the footer and tell search engines these accounts are yours.',
+      'under “Contact me” and tell search engines these accounts are yours.',
   });
 
   settings.createField('contactEmail', { name: 'Contact email', type: 'Symbol' });
   settings.changeFieldControl('contactEmail', 'builtin', 'singleLine', {
-    helpText: 'Shown in the footer and on the contact page.',
+    helpText: 'Shown under “Contact me” at the bottom of the homepage.',
   });
 
   settings.createField('contactPhone', { name: 'Contact phone', type: 'Symbol' });
   settings.changeFieldControl('contactPhone', 'builtin', 'singleLine', {
-    helpText: 'Optional. Leave it empty and the contact page simply omits it.',
+    helpText: 'Optional. Leave it empty and “Contact me” simply leaves it out.',
   });
 
   settings.createField('cv', {
@@ -95,7 +97,7 @@ const definition: MigrationFunction = (migration) => {
     validations: [{ linkMimetypeGroup: ['pdfdocument'] }],
   });
   settings.changeFieldControl('cv', 'builtin', 'assetLinkEditor', {
-    helpText: 'A PDF. The contact page links to it when one is here.',
+    helpText: 'A PDF. “Contact me” links to it when one is here.',
   });
 
   settings.createField('copyright', {
@@ -105,12 +107,42 @@ const definition: MigrationFunction = (migration) => {
   });
   settings.changeFieldControl('copyright', 'builtin', 'singleLine', {
     helpText:
-      'The small print at the bottom. Leave it empty and it reads “© <year> Cole ' +
-      'Anderson”, with the year kept current on its own.',
+      'The small print at the bottom. Not shown on the coming-soon site. Leave it ' +
+      'empty and it reads “© <year> Cole Anderson”, with the year kept current.',
+  });
+
+  settings.createField('comingSoonMessage', {
+    name: 'Coming-soon message',
+    type: 'Text',
+    validations: [{ size: { max: LIMIT.comingSoonMessage } }],
+  });
+  settings.changeFieldControl('comingSoonMessage', 'builtin', 'multipleLine', {
+    helpText:
+      'The line under the sketches on the homepage, before the link to your ' +
+      'temporary portfolio. Leave it empty and it reads “Thoughtful things take ' +
+      'time… in the meantime, visit my temporary portfolio site.”',
+  });
+
+  settings.createField('portfolioUrl', {
+    name: 'Temporary portfolio link',
+    type: 'Symbol',
+    validations: [
+      {
+        regexp: { pattern: '^https://\\S+$' },
+        message: 'A full web address starting with https://',
+      },
+    ],
+  });
+  settings.changeFieldControl('portfolioUrl', 'builtin', 'singleLine', {
+    helpText:
+      'Where the “Temporary portfolio” button goes. Leave it empty and it goes ' +
+      'to your Adobe Portfolio, colejanderson.myportfolio.com.',
   });
 
   /*
-   * The palette. Five slots, matching the colour table in docs/design/brief.md —
+   * The palette. Not read by the site at the moment: lib/theme.ts, which turned
+   * these into CSS, is kept but not rendered, and the colours are the lab's
+   * defaults while the design settles. Five slots, matching the colour table in docs/design/brief.md —
    * one neutral ground, ink, and two accents, the blue one with a darker variant.
    *
    * Symbol and not a colour picker: Contentful has no built-in one, and an app
@@ -127,7 +159,7 @@ const definition: MigrationFunction = (migration) => {
     id: string;
     name: string;
     helpText: string;
-    /** True while no component reads the token, so a change shows nowhere. */
+    /** True while nothing reads the colour, so a change shows nowhere. */
     unusedYet?: boolean;
   }
 
@@ -139,6 +171,7 @@ const definition: MigrationFunction = (migration) => {
         'The one colour everything sits on. Every other neutral on the site — the ' +
         'grey text, the thin lines, the empty picture boxes — is mixed from this ' +
         'and the text colour, so changing it moves all of them with it.',
+      unusedYet: true,
     },
     {
       id: 'colourInk',
@@ -148,6 +181,7 @@ const definition: MigrationFunction = (migration) => {
         'Keep this and the background a strong light-and-dark pair: the skip link ' +
         'and the keyboard focus ring swap the two over, so two colours close ' +
         'together leave those unreadable.',
+      unusedYet: true,
     },
     {
       id: 'colourAccent',
@@ -170,13 +204,12 @@ const definition: MigrationFunction = (migration) => {
   ];
 
   /**
-   * Said on the accents because the alternative is Cole setting one, seeing the
-   * site unchanged, and reasonably deciding the field is broken. The brief fixes
-   * that there are two accents; what either one does is the design round's call.
+   * Said on every colour because the alternative is Cole setting one, seeing the
+   * site unchanged, and reasonably deciding the field is broken.
    */
   const NOT_USED_YET =
-    'Nothing on the site uses either accent yet, so changing this will not show ' +
-    'anywhere until the design gives them a job.';
+    'The site does not read these colours at the moment: its blue and off-white ' +
+    'are set in code while the design settles, so a change here will not show yet.';
 
   for (const colour of COLOURS) {
     settings.createField(colour.id, {

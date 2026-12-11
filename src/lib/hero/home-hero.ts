@@ -1,9 +1,6 @@
-import { HERO_ILLUSTRATIONS } from '~/lib/hero';
 import type { LabKey } from '~/lib/lab/controls';
 import { labValues, onLabChange } from '~/lib/lab/state';
 
-/** The flower the intro draws, so the rotation carries on from it. */
-const INTRO_SKETCH = 'hero_5';
 /** Lab values the CSS sequence reads; changing one replays it. */
 const INTRO_KEYS: readonly LabKey[] = [
   'introLength',
@@ -69,13 +66,11 @@ export function setupHomeHero() {
 
   // Rotation: once the flower has landed, it hands over to the sketches.
   const params = new URLSearchParams(location.search);
-  const selected = HERO_ILLUSTRATIONS.findIndex(
-    ({ id }) => id === params.get('illustration'),
-  );
-  const first = Math.max(
-    0,
-    HERO_ILLUSTRATIONS.findIndex(({ id }) => id === INTRO_SKETCH),
-  );
+  // Links made before the sketches moved to Contentful say hero_3, not 3.
+  const wanted = params.get('illustration')?.replace(/^hero_/, '');
+  const selected = sketches.findIndex((sketch) => sketch.dataset.sketch === wanted);
+  // The first sketch in Cole's order takes over from the flower.
+  const first = 0;
   let current = selected >= 0 ? selected : first;
   const show = () => {
     sketches.forEach((sketch, i) =>

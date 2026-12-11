@@ -43,6 +43,27 @@ export interface Project {
   order: number;
 }
 
+/**
+ * One sketch: the homepage rotation, the illustrations grid and its lightbox all
+ * show the same list, in Cole's order.
+ */
+export interface Sketch {
+  /** Contentful entry id. Empty for the sketches bundled with the site. */
+  cmsId: string;
+  /** /illustrations/<slug>. */
+  slug: string;
+  /** Cole's label for it, e.g. "T 01". Only Contentful shows it. */
+  title: string;
+  /**
+   * Same-origin URL of the SVG. It is used as a CSS mask, which is a CORS fetch,
+   * so the build copies a Contentful drawing to /sketches/<slug>.svg rather than
+   * pointing at the asset CDN.
+   */
+  url: string;
+  /** Where the build copies it from; null for a bundled sketch. */
+  source: string | null;
+}
+
 export interface About {
   cmsId: string;
   body: string[];
@@ -105,5 +126,10 @@ export interface SiteSettings {
     cvUrl: string | null;
   };
   copyright: string | null;
+  /** The coming-soon page. Null means the wording and link in the code. */
+  comingSoon: {
+    message: string | null;
+    portfolioUrl: string | null;
+  };
   theme: SiteTheme;
 }
