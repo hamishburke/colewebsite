@@ -184,9 +184,13 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
 
   const found = settings ?? missing('site settings', DEFAULT_SETTINGS);
   // Here rather than in each template: the contact list, /contact, the Markdown
-  // twin and the JSON-LD all read profiles and have to agree.
-  if (found.seo.profiles.length > 0) return found;
-  return { ...found, seo: { ...found.seo, profiles: SITE.profiles } };
+  // twin and the JSON-LD all read these and have to agree.
+  const { seo, contact } = found;
+  return {
+    ...found,
+    seo: { ...seo, profiles: seo.profiles.length > 0 ? seo.profiles : SITE.profiles },
+    contact: { ...contact, email: contact.email ?? SITE.email },
+  };
 }
 
 /**

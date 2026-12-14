@@ -27,6 +27,8 @@ export const SITE = {
   locale: 'en_NZ',
   /** Drives the Person JSON-LD when site settings names no other. */
   jobTitle: 'Designer | Photographer',
+  /** Cole's public contact address when site settings has none. */
+  email: 'zandersoncj@gmail.com',
   /** Public profiles when site settings lists none. Each is also a sameAs link. */
   profiles: ['https://www.instagram.com/exee_cjand'] as string[],
   /**
