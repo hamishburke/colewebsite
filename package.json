@@ -17,11 +17,12 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "pnpm format:check && pnpm lint && pnpm check",
+    "verify": "pnpm format:check && pnpm lint && pnpm check && pnpm test",
     "cf:migrate": "tsx migrations/run.ts",
     "cf:seed-sketches": "tsx scripts/seed-sketches.ts",
     "cf:preview": "node scripts/setup-preview.mjs",
-    "cf:webhook": "node scripts/setup-webhook.mjs"
+    "cf:webhook": "node scripts/setup-webhook.mjs",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

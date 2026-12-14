@@ -22,6 +22,9 @@ import { getSiteSettings } from '~/lib/contentful';
 import { ClientRouter } from 'astro:transitions';
 import { panelTransition } from '~/lib/navigation';
 import { LAB_DEFAULTS, LAB_ENABLED, labCustomProperties } from '~/lib/lab/controls';
+// ?url, not public/: a hashed name, because deploy.yml uploads every non-HTML
+// file as immutable for a year.
+import historyGuard from '~/scripts/history-guard.js?url';
 
 interface Props extends SeoInput {
   jsonLd?: Record<string, unknown>;
@@ -58,6 +61,7 @@ const labStyle = Object.entries(labCustomProperties(LAB_DEFAULTS))
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {LAB_ENABLED && <script src="/scripts/lab-preference.js" is:inline />}
+    <script src={historyGuard} is:inline></script>
     <ClientRouter />
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />

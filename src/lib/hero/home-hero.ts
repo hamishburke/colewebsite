@@ -1,3 +1,4 @@
+import { SKETCH_LOOKAHEAD } from '~/lib/hero';
 import type { LabKey } from '~/lib/lab/controls';
 import { labValues, onLabChange } from '~/lib/lab/state';
 
@@ -72,11 +73,36 @@ export function setupHomeHero() {
   // The first sketch in Cole's order takes over from the flower.
   const first = 0;
   let current = selected >= 0 ? selected : first;
+  // A sketch is masked and fetched a few turns before it is due, and the
+  // rotation waits on one that has not arrived rather than flash a blank frame.
+  const ready = new Set<number>();
+  const warm = (from: number) => {
+    for (let step = 0; step <= SKETCH_LOOKAHEAD && step < sketches.length; step++) {
+      const i = (from + step) % sketches.length;
+      const sketch = sketches[i]!;
+      const url = sketch.dataset.art;
+      if (!url || sketch.dataset.warm !== undefined) continue;
+      sketch.dataset.warm = '';
+      sketch.style.setProperty('--hero-art', `url("${url}")`);
+      const image = new Image();
+      // The mask fetches in CORS mode; matching it lets both share one request.
+      image.crossOrigin = 'anonymous';
+      image.onload = image.onerror = () => {
+        ready.add(i);
+        if (waiting) schedule();
+      };
+      image.src = url;
+    }
+  };
+  let waiting = false;
   const show = () => {
     sketches.forEach((sketch, i) =>
       sketch.toggleAttribute('data-current', i === current),
     );
+    warm(current);
   };
+
+  warm(current);
 
   // Arriving from the gallery's "Show on the homepage" holds that illustration.
   const paused = selected >= 0;
@@ -95,7 +121,10 @@ export function setupHomeHero() {
     const interval = motion.matches ? reducedInterval : normal;
     if (document.hidden || !inView || sketches.length < 2) return;
     timer = window.setTimeout(() => {
-      current = (current + 1) % sketches.length;
+      const next = (current + 1) % sketches.length;
+      waiting = !ready.has(next);
+      if (waiting) return;
+      current = next;
       show();
       hero.dataset.rotating = '';
       schedule();
