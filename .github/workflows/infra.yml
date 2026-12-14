@@ -50,18 +50,24 @@ jobs:
       # certificate exist.
       #
       # EXTERNAL_APEX_IPS holds the addresses of whoever is serving the apex
-      # while this site is not — Cole's Adobe Portfolio today. Emptying it hands
-      # the apex and www back to CloudFront on the next deploy, so it is a
-      # settings change and not a commit. Do not empty it by forgetting: the run
-      # would fail creating an alias over records another stack still owns.
+      # while this site is not. It is unset: this site has held the apex since
+      # 2026-12-11. Read "Who serves the apex" in infra/README.md before setting it.
       #
-      # SIGNUP_NOTIFY_EMAIL is Cole's inbox for notify-me signups. Empty, there is
-      # no mail stack and no /api/subscribe on either site.
+      # SIGNUP_NOTIFY_EMAIL is Cole's inbox for notify-me signups. It is a secret
+      # because this repository, and so this run's log, is public. Empty, a deploy
+      # would take /api/subscribe off both live sites and still go green, so the
+      # step refuses to run without it.
       #
       # --all is a deploy-only option. `cdk diff` already diffs every stack in the
       # app, and passing it there earns "Unknown option(s): --all" and nothing else.
       - name: Run CDK
+        env:
+          SIGNUP_NOTIFY_EMAIL: ${{ secrets.SIGNUP_NOTIFY_EMAIL }}
         run: |
+          if [ -z "$SIGNUP_NOTIFY_EMAIL" ]; then
+            echo "::error::Repository secret SIGNUP_NOTIFY_EMAIL is not set. Deploying without it removes the signup endpoint."
+            exit 1
+          fi
           pnpm exec cdk ${{ github.event.inputs.command }} \
             ${{ github.event.inputs.command == 'deploy' && '--all --require-approval never' || '' }} \
             -c account=${{ secrets.AWS_ACCOUNT_ID }} \
@@ -74,4 +80,4 @@ jobs:
             -c oidcProviderArn=${{ secrets.OIDC_PROVIDER_ARN }} \
             -c ownerId=${{ github.repository_owner_id }} \
             -c repositoryId=${{ github.repository_id }} \
-            -c signupNotifyEmail='${{ vars.SIGNUP_NOTIFY_EMAIL }}'
+            -c signupNotifyEmail="$SIGNUP_NOTIFY_EMAIL"

@@ -1,6 +1,6 @@
 # Infrastructure
 
-CDK app defining six stacks:
+CDK app defining seven stacks:
 
 | Stack                     | What it is                                              |
 | ------------------------- | ------------------------------------------------------- |
@@ -10,6 +10,7 @@ CDK app defining six stacks:
 | `ColeAndersonWww`         | 301s `www` at the apex, on the shared wildcard cert     |
 | `ColeAndersonRedirect`    | 301s a secondary domain at the canonical one            |
 | `ColeAndersonExternalDns` | Points the apex and `www` at a host that is not ours    |
+| `ColeAndersonMail`        | SES identities for the notify-me emails                 |
 
 The site stacks need a hosted zone and a certificate, so `bin/infra.ts` declares
 them only once `zoneName`, `hostedZoneId` and `certificateArn` are all supplied
@@ -17,7 +18,8 @@ and prints a line saying it skipped them otherwise. All three exist and the site
 stacks are deployed — see "Where this stands".
 
 `ColeAndersonExternalDns` is declared only when `externalApexIps` is set, and
-`ColeAndersonRedirect` only when `secondaryDomain` is. See "Who serves the apex".
+`ColeAndersonRedirect` only when `secondaryDomain` is. Neither is deployed; see
+"Who serves the apex". `ColeAndersonMail` needs `signupNotifyEmail`.
 
 ## infra is its own pnpm project
 
@@ -93,7 +95,7 @@ what had to happen and in what order, because none of it is visible from the cod
    silent until it fails. It is in there as
    `_eeedda439c2ffe5e6e6c7a03088008ce.coleanderson.nz`.
 4. Repository variables `SITE_DOMAIN` and `ZONE_NAME`, secrets `HOSTED_ZONE_ID`,
-   `CERTIFICATE_ARN` and `TEST_BASIC_AUTH_HEADER`.
+   `CERTIFICATE_ARN`, `TEST_BASIC_AUTH_HEADER` and `SIGNUP_NOTIFY_EMAIL`.
 5. Infrastructure workflow run with `deploy`.
 
 Still outstanding: an AWS Budgets alarm scoped to this site. The account carries
@@ -101,17 +103,17 @@ an `account-monthly-cost` budget at US$20 covering everything in it.
 
 ## Who serves the apex
 
-`coleanderson.nz` and `www.coleanderson.nz` are served by **Cole's Adobe
-Portfolio**, not by this site, and will be until this one is ready to replace it.
-`test.coleanderson.nz` is this site.
+**This site does**, since 2026-12-11: `coleanderson.nz` shows the coming-soon page
+and `www` 301s to it. Cole's Adobe Portfolio held both names before that.
 
-That is one setting: the repository variable `EXTERNAL_APEX_IPS`, passed to the
+Handing them back to an external host is one setting: the repository variable `EXTERNAL_APEX_IPS`, passed to the
 app as `externalApexIps`. Non-empty, and `ColeAndersonProd` and `ColeAndersonWww`
 build everything except their Route 53 records, while `ColeAndersonExternalDns`
-points both hostnames at the addresses given. Empty it and redeploy to take the
-two names back — nothing else has to change, because nothing else was undone.
+points both hostnames at the addresses given. To take the names back again, empty
+it, run `cdk destroy ColeAndersonExternalDns`, then deploy: `deploy --all` never
+deletes a stack that has left the app, and its A records block the alias.
 
-Four things about this that are easy to get wrong:
+Four things about a handover that are easy to get wrong:
 
 - **The distributions stay up with no DNS pointing at them.** That is deliberate.
   CloudFront does not require an alternate domain name to resolve to it, and
@@ -124,14 +126,13 @@ Four things about this that are easy to get wrong:
   to put an A record over a name that still holds an alias A, and reports it as
   "already exists" against the stack trying to create it rather than the one
   still holding it. The dependency is what makes the two owners let go first.
-- **The apex still sends HSTS from before the switch.** `max-age` is a year with
-  `includeSubdomains`, so anyone who loaded the CloudFront placeholder has the
-  name pinned to HTTPS with no click-through. Adobe serves HTTPS on custom
+- **The apex sends HSTS.** `max-age` is a year with `includeSubdomains`, so anyone
+  who has loaded this site has the name pinned to HTTPS with no click-through. Adobe serves HTTPS on custom
   domains, so this is only a problem in the window before their certificate
   issues — the fix is to wait for it, not to retry over HTTP.
 
-The production content deploy is untouched by this and still uploads to the prod
-bucket, where nothing serves it. It runs on a pushed `prod-v*` tag, a Contentful
+The production content deploy is untouched by a handover and still uploads to the
+prod bucket, where nothing would serve it. It runs on a pushed `prod-v*` tag, a Contentful
 publish (from the newest one) or a manual run, and leaving it working is what
 makes the switch back a DNS change on its own.
 
@@ -180,9 +181,10 @@ retained on stack deletion.
 
 Three things that fail quietly:
 
-- **The account is in the SES sandbox.** Cole must click the verification link
-  AWS emails him before any notification is delivered; until then the signup is
-  still stored and the send is logged as an error. Mailing the list when the site
+- **The account is in the SES sandbox.** It delivers only to verified addresses.
+  Cole's is verified; a different `signupNotifyEmail` is emailed a link by AWS that
+  has to be clicked first, and until then the signup is still stored and the send
+  is logged as an error. Mailing the list when the site
   launches needs production access, requested in the SES console.
 - **The browser sends `x-amz-content-sha256`.** CloudFront cannot hash a POST
   body when signing for a function URL, so `ComingSoon.astro` does it. Drop the
@@ -201,4 +203,6 @@ the cheaper price classes. Every visitor to this site is in New Zealand, so a
 
 **The 404 behaviour.** A 404 returns a real 404 with `/404.html`, not a 200 with
 `index.html`. The second is an SPA pattern and it poisons search indexing for a
-site whose entire job is being found.
+site whose entire job is being found. It depends on the bucket policy letting
+CloudFront list the bucket: without that S3 says 403 for a missing file, the 404
+rule never matches, and the visitor gets raw XML.
