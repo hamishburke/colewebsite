@@ -24,6 +24,10 @@ export function setupLightbox() {
   const close = box.querySelector<HTMLAnchorElement>('[data-lightbox-close]')!;
   const steps = [...box.querySelectorAll<HTMLAnchorElement>('[data-lightbox-step]')];
   const cards = [...root.querySelectorAll<HTMLAnchorElement>('[data-illustration]')];
+  // aria-modal only tells assistive tech; without inert, Tab walks out of the
+  // open lightbox into the grid hidden behind it.
+  const behind = [...root.children].filter((child) => child !== box) as HTMLElement[];
+  const setBehind = (inert: boolean) => behind.forEach((el) => (el.inert = inert));
   const controller = new AbortController();
   const { signal } = controller;
   // Whether the open lightbox has a grid entry behind it in this tab's history.
@@ -34,6 +38,7 @@ export function setupLightbox() {
     const index = cards.findIndex((card) => card.dataset.illustration === slug);
     if (index < 0) {
       box.hidden = true;
+      setBehind(false);
       document.documentElement.style.overflow = '';
       opener?.focus({ preventScroll: true });
       return;
@@ -53,6 +58,7 @@ export function setupLightbox() {
     });
     box.setAttribute('aria-label', card.getAttribute('aria-label') ?? 'Illustration');
     box.hidden = false;
+    setBehind(true);
     document.documentElement.style.overflow = 'hidden';
     close.focus({ preventScroll: true });
   };
