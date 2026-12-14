@@ -7,7 +7,7 @@ Guidance for Claude Code (claude.ai/code) working in this repository.
 ```bash
 pnpm dev       # Dev server on :4321
 pnpm build     # Static build to dist/
-pnpm verify    # format:check + lint + astro check — run before calling anything done
+pnpm verify    # format:check + lint + astro check + test — run before calling anything done
 pnpm check     # astro check on its own
 ```
 
@@ -19,7 +19,8 @@ rebuilds each environment from its own newest tag.
 Infrastructure is a separate pnpm project. Install and run it from inside
 `infra/`, and use `pnpm exec cdk`, never `npx cdk`.
 
-No test suite is configured.
+`pnpm test` runs `tests/*.test.ts` with `node:test` through `tsx`; there is no
+browser test suite.
 
 ## Architecture
 
@@ -51,9 +52,12 @@ field for Contentful's inspector mode.
 
 ### Components
 
-There are none on this branch. Every route is plain HTML in one `.astro` file,
-and that is the point: a wireframe factored into reusable pieces has already
-started making layout decisions. Components come back with the design round.
+Only the pieces that have had a design pass are components: the home hero,
+the illustration gallery and lightbox, the coming-soon sections, the side nav,
+the Site lab and `Icon`. Everything still a wireframe stays plain HTML in its
+route file, because a wireframe factored into reusable pieces has already
+started making layout decisions. README's "Home hero" section describes how
+the designed pieces fit together.
 
 ### Styling
 

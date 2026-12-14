@@ -34,81 +34,72 @@ when it is not.
 
 ## Routes
 
-`/` · `/illustrations` · `/design` · `/photography` · `/work/<slug>` · `/photography/<slug>` ·
-`/contact` · a real `/404`, and `/sitemap` — the wireframe's own map, not part of
-the site.
+`/` · `/illustrations` · `/illustrations/<slug>` · `/design` · `/photography` ·
+`/work/<slug>` · `/photography/<slug>` · `/contact` · a real `/404` · `/sitemap`
+(the wireframe's own map, not part of the site) · `/config` (what the build was
+made with) · `/index.md` (the homepage for agents sending `Accept: text/markdown`)
+· `/sketches/<slug>.svg` (same-origin copies of the Contentful sketches).
+
+A coming-soon build (`PUBLIC_COMING_SOON=true`, production's default) serves only
+the allowlist in `src/lib/live-routes.ts`; every other route becomes a redirect
+to `/`.
 
 ```
 src/
-  layouts/BaseLayout.astro  the shell: head, SEO, JSON-LD, wireframe chrome
-  lib/                      content model, Contentful access, SEO helpers
+  layouts/BaseLayout.astro  the shell: head, SEO, JSON-LD, lab defaults
+  components/               hero, gallery, coming-soon sections, side nav, lab
+  lib/                      content model, Contentful access, hero, lab, nav
   pages/                    routes
-  styles/wireframe.css      dashed boxes and a monospace face. Not a design system.
+  scripts/                  classic scripts that must run before the modules
+  styles/                   site.css (shared), wireframe.css (throwaway)
+tests/                      node:test, run with `pnpm test`
 infra/                      CDK app — buckets, distributions, DNS, CI roles
 migrations/                 Contentful content model, declared as desired state
 ```
 
-The home hero lives in `src/components/HomeHero.astro`, with scoped styling.
-The remaining wireframe sections stay as plain HTML in their route files.
-
 ### Home hero
 
-Edit `HERO_PHRASES` in `src/lib/hero.ts` to change the available words. Each entry
-has a middle-line `modifier` and a full `label` for screen readers. The visible
-first and last lines remain "I am" and "human".
+Cole's "Hero Intro" (`src/components/HomeHero.astro`). On a fresh load the
+traced flower in `src/lib/hero/intro-art.ts` floats in piece by piece;
+`public/scripts/hero-intro.js` sets `data-play` before first paint, and a
+client-side return to `/` skips it. Once it lands, the sketches take over and
+rotate (`HERO_ROTATION` in `src/lib/hero.ts`: 0.3 s, 1 s with reduced motion),
+pausing while the hero is off screen or the tab is hidden. Each sketch's drawing
+is fetched four turns ahead of its slot, not all at once. Scrolling the first
+screen pushes the pinned drawing back and blurs it. The visible heading is the
+art; "I am human" is a hidden `h1`.
 
-Add `hero_*.svg` files to `src/assets/` to expand the illustration pool; no import
-list needs updating. SVGs render as blue silhouettes using their transparency.
-The browser picks a phrase and illustration independently on every page load,
-so consecutive reloads can repeat. Without JavaScript,
-the first phrase and illustration remain visible.
+Sketches come from Contentful's `sketch` type in Cole's order. With none there,
+the build falls back to `src/assets/hero_*.svg` (even in production, because they
+are Cole's real drawings), with `hero_5`, the flower, first.
+`pnpm cf:seed-sketches -- --yes` uploads those same files. Sketches render as
+CSS masks in the ink colour, so they must be SVG.
 
-Illustrations rotate at full opacity in every build. `HERO_ROTATION` in
-`src/lib/hero.ts` sets the defaults: 0.65 seconds per illustration, or 4 seconds
-when reduced motion is enabled. There is a pause/resume control; animation stops
-while the hero is offscreen or the tab is hidden. Living ink has been removed.
+The drawing links to `/illustrations`, a grid. Each `/illustrations/<slug>` is a
+prerendered page with the lightbox already open; on the grid the same URLs are
+reached with `pushState`, and Back closes the lightbox without a page
+transition (`src/scripts/history-guard.js` explains why that needs a head
+script). "Show on the homepage" links to `/?illustration=<slug>`, which holds
+the rotation on that sketch.
 
-Click the hero illustration to open `/illustrations`. Scroll to fly through the
-artwork in depth, or choose **View all** for a grid. Reduced motion and JavaScript-free
-visits use the grid. The selected view and camera/grid position persist across
-visits and reloads in the current tab. A blocking, same-origin preference bootstrap
-and pre-snapshot initialization prevent a grid/fly-through flash. Selecting an illustration opens `/?illustration=hero_N`, pauses
-rotation on that illustration until Resume is pressed. Every `hero_*.svg` automatically
-joins both the rotation and gallery.
+In a coming-soon build the homepage continues with `ComingSoon.astro` (Cole's
+message, the temporary-portfolio link and the notify-me form when
+`PUBLIC_SIGNUP_ENDPOINT` is set), `ContactSection.astro`, and `SideNav.astro`, a
+line menu that draws in once the hero has scrolled away.
 
-In development and noindex preview builds, the bottom-right **Site lab** exposes
-both rotation intervals and the background texture, scale and strength. Paper is
-the provisional default; film grain remains an alternative. Textures are static,
-apply in production too, and persist across routes in the current tab. Lab settings
-are written to URL parameters for sharing; the public build uses the rotation
-constants. The panel is absent without `PUBLIC_NOINDEX=true` in production.
+In development and noindex (test) builds, the bottom-right **Site lab** exposes
+the hero, type, colour, layout, motion and texture settings, written to URL
+parameters for sharing. Cole's chosen values are the lab's defaults, which
+`BaseLayout` renders inline so production paints with them from the first frame.
 
-`src/lib/hero/experiment.ts` owns rotation and lab wiring; the gallery lives in
-`src/pages/illustrations.astro` and `src/lib/illustration-gallery.ts`. The text keeps
-its reserved area separate from artwork. Responsive type sizes are set entirely in
-CSS so they render at their final size on the first paint, with no JavaScript resizing.
-`src/lib/site-texture.ts` owns background textures; `src/styles/site.css` owns the
-shared background, display font and panel animation. Astro's `ClientRouter` keeps
-navigation in the document: new content slides in from the right and closes back
-to the right, with URLs, browser history and direct page entry preserved. Transitions
-capture the visible viewport so a CTA opens directly without travelling via the
-hero. Design, Photography and Contact occupy positions one viewport to the right
-of their homepage sections. Both snapshots pan together, using the CTA's vertical
-offset for a direct diagonal path when it is off-centre. Back always moves straight
-left and lands centred on the parent section, including browser Back and nested
-work/photo-set routes. It deliberately does not restore the old off-centre position.
-Pointer navigation does not steal keyboard focus or move the gallery camera. Reduced
-motion swaps content without the slide.
-
-`src/lib/scroll.ts` integrates Lenis for wheel and programmatic scrolling; touch
-keeps native inertia and reduced motion keeps native scrolling. The engine is
-disposed before route capture and re-created once the new page is ready, avoiding
-residual momentum and font-width changes. The lab scrolls natively inside its own
-container. Gallery transforms use the same scroll-frame updates.
+Astro's `ClientRouter` keeps navigation in the document: routes slide in as
+panels from the right and Back slides them away (`src/lib/navigation.ts`).
+`src/lib/scroll.ts` adds Lenis for wheel scrolling; touch keeps native inertia
+and reduced motion keeps native scrolling and swaps pages without the slide.
 
 UI controls use the local Lucide SVGs through `src/components/Icon.astro` and the
-shared `.icon-control` style. Icon-only controls have accessible names, native
-tooltips and 44px targets. The icon license ships at `public/licenses/lucide.txt`.
+shared `.icon-control` style, with accessible names and 44 px targets. The icon
+licence ships at `public/licenses/lucide.txt`.
 
 ## What is not decided yet
 
@@ -135,14 +126,13 @@ framework, not design — but nothing renders it.
 
 ## Deploying
 
-Push to `main` builds and deploys to `test.<domain>`, which is behind basic auth
-and reads Contentful's Preview API so drafts are visible. Test builds tolerate
-missing content and fall back to placeholders; production builds set
-`REQUIRE_CMS_CONTENT=true` and fail rather than ship a bracketed placeholder to
-the real domain. Production is a manual `workflow_dispatch` and never deploys on
-its own. Infrastructure changes run from their own workflow and are never
-triggered by a content push.
+Releases are tags; merging to `main` deploys nothing. A pushed `test-v*` tag
+deploys `test.<domain>` (behind basic auth, Contentful's Preview API, noindex,
+Site lab on) and a `prod-v*` tag deploys production with `REQUIRE_CMS_CONTENT=true`,
+so a missing site-settings entry fails the build rather than shipping a
+placeholder. A Contentful publish rebuilds each environment from its own newest
+tag. Infrastructure deploys separately; see `infra/README.md`.
 
-Both are no-ops until the infrastructure exists: the deploy job reads the site
-stack's outputs, and a stack that is not there yet is reported as a skip rather
-than a failure. Setup order is in `infra/README.md`.
+```bash
+git tag prod-v0.0.11 && git push origin prod-v0.0.11
+```
