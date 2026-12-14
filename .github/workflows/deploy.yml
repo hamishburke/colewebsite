@@ -199,12 +199,23 @@ jobs:
 
       # Two passes, and the order matters: hashed assets go up first so no freshly
       # deployed HTML can reference a file that is not there yet.
+      # Only _astro/ is content-hashed. public/ files and /sketches/<slug>.svg keep
+      # their names when their content changes, so marking them immutable left a
+      # redrawn sketch or an edited script stale in returning browsers for a year.
       - name: Upload immutable assets
         if: steps.stack.outputs.exists == 'true'
         run: |
-          aws s3 sync dist "s3://${{ steps.stack.outputs.bucket }}" \
-            --exclude "*.html" --exclude "*.xml" --exclude "*.txt" --exclude "*.md" \
+          aws s3 sync dist/_astro "s3://${{ steps.stack.outputs.bucket }}/_astro" \
             --cache-control "public,max-age=31536000,immutable" \
+            --no-progress
+
+      - name: Upload unhashed assets
+        if: steps.stack.outputs.exists == 'true'
+        run: |
+          aws s3 sync dist "s3://${{ steps.stack.outputs.bucket }}" \
+            --exclude "_astro/*" \
+            --exclude "*.html" --exclude "*.xml" --exclude "*.txt" --exclude "*.md" \
+            --cache-control "public,max-age=0,must-revalidate" \
             --no-progress
 
       - name: Upload HTML

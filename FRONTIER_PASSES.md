@@ -34,6 +34,8 @@ pushed, merged or deployed.
 - Closing the lightbox (Esc, ×, browser Back) no longer replays a whole-page
   ClientRouter transition and now returns focus to the card. Needs a classic
   head script, `src/scripts/history-guard.js`; see its comment. (b3680cd)
+- `deploy.yml` caches only `_astro/` as immutable; unhashed `public/` files and
+  `/sketches/*.svg` now revalidate. Hamish approved. (see git log)
 - README and CLAUDE.md rewritten where they described removed features. (5fe2f43)
 
 **Considered and rejected**
@@ -47,11 +49,6 @@ pushed, merged or deployed.
 
 **Left for next pass**
 
-- `deploy.yml` uploads every non-HTML file as `immutable, max-age=1y`. That
-  includes unhashed `public/scripts/*.js`, `/favicon.svg` and
-  `/sketches/<slug>.svg`, so a changed sketch or script can stay stale in
-  returning browsers for a year. Fix is to make only `_astro/` immutable.
-  Not done: deploy config needs Hamish's go-ahead.
 - Reduced-motion visitors still get the rotation, at 1 s, with no pause
   control (WCAG 2.2.2). Product call for Hamish and Cole.
 - Coming-soon ships a hardcoded `[Cole's icon / gif]` placeholder on
