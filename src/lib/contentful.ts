@@ -8,6 +8,7 @@ import type { About, Project, SiteSettings, Sketch } from './content-types';
 import { toAbout, toProject, toSiteSettings, toSketch } from './contentful-map';
 import { BUNDLED_SKETCHES } from './hero';
 import { DEFAULT_SETTINGS, FALLBACK_ABOUT, FALLBACK_PROJECTS } from './fallback-content';
+import { SITE } from './site';
 
 const space = import.meta.env.CONTENTFUL_SPACE_ID;
 const usePreview = import.meta.env.CONTENTFUL_USE_PREVIEW === 'true';
@@ -181,7 +182,15 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
     .map(toSiteSettings)
     .find((s): s is SiteSettings => s !== null);
 
-  return settings ?? missing('site settings', DEFAULT_SETTINGS);
+  const found = settings ?? missing('site settings', DEFAULT_SETTINGS);
+  // Here rather than in each template: the contact list, /contact, the Markdown
+  // twin and the JSON-LD all read these and have to agree.
+  const { seo, contact } = found;
+  return {
+    ...found,
+    seo: { ...seo, profiles: seo.profiles.length > 0 ? seo.profiles : SITE.profiles },
+    contact: { ...contact, email: contact.email ?? SITE.email },
+  };
 }
 
 /**
