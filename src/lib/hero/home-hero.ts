@@ -36,6 +36,10 @@ export function setupHomeHero() {
   const controller = new AbortController();
   const { signal } = controller;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Phones and tablets. A blur whose radius changes is redrawn across the whole
+  // screen every frame, and so is each new sketch; iOS Safari drops frames on
+  // both mid-scroll. There the drawing only shrinks and fades, and holds still.
+  const touch = matchMedia('(hover: none)');
 
   // Scroll: pinned, falling back and blurring, then gone.
   let frame = 0;
@@ -53,7 +57,9 @@ export function setupHomeHero() {
     const eased = smooth(progress);
     stage.style.transform = `scale(${1 - (1 - recedeTo) * eased})`;
     stage.style.filter =
-      eased > 0 && scrollBlur > 0 ? `blur(${scrollBlur * eased}px)` : '';
+      !touch.matches && eased > 0 && scrollBlur > 0
+        ? `blur(${scrollBlur * eased}px)`
+        : '';
     stage.style.opacity = String(1 - smooth(clamp01(progress / fadeBy)));
     stage.style.visibility = progress >= fadeBy ? 'hidden' : '';
   };
@@ -180,5 +186,13 @@ export function setupHomeHero() {
     visibility.disconnect();
     unsubscribe();
   };
+  addEventListener(
+    'scroll',
+    () => {
+      // Restarts the wait, so the next sketch comes once the page is still.
+      if (touch.matches) schedule();
+    },
+    { passive: true, signal },
+  );
   schedule();
 }

@@ -107,6 +107,14 @@ const sketches = await getSketches();
   }
   .hero[data-live] .hero__stage {
     position: fixed;
+    /*
+     * Not bottom: 0. Safari's toolbar collapses during the first scroll, and a
+     * stage as tall as the visible area grew with it, so the pinned drawing
+     * stepped down the screen. svh is the same height throughout, as .hero is.
+     */
+    bottom: auto;
+    height: 100vh;
+    height: 100svh;
     will-change: transform, filter, opacity;
   }
   /* Cole's 1512 x 982 storyboard frame, contained in the screen. */
