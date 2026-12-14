@@ -39,4 +39,7 @@ export const BUNDLED_SKETCHES: Sketch[] = bundled.sort(
     a.slug.localeCompare(b.slug, undefined, { numeric: true }),
 );
 
+/** How many sketches ahead of the one showing have their drawing fetched. */
+export const SKETCH_LOOKAHEAD = 4;
+
 export const HERO_ROTATION = { interval: 0.3, reducedInterval: 1 } as const;
