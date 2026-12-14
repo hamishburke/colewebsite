@@ -9,7 +9,9 @@ import { SITE } from '~/lib/site';
  * what the HTML says without the hero's furniture.
  */
 export const GET: APIRoute = async () => {
-  const { bio, contact, seo } = await getSiteSettings();
+  const { bio, contact, seo, comingSoon } = await getSiteSettings();
+  // The same fallbacks ComingSoon.astro uses, so the twin says what the page says.
+  const portfolio = comingSoon.portfolioUrl ?? SITE.temporaryPortfolio;
   const lines = [
     `# ${SITE.name}`,
     '',
@@ -18,12 +20,8 @@ export const GET: APIRoute = async () => {
     ...(bio ? [bio, ''] : []),
     ...(COMING_SOON
       ? [
-          'This site is being built.',
-          ...(SITE.temporaryPortfolio
-            ? [
-                `In the meantime, see the [temporary portfolio](${SITE.temporaryPortfolio}).`,
-              ]
-            : []),
+          comingSoon.message ?? SITE.comingSoonMessage,
+          ...(portfolio ? ['', `[Temporary portfolio](${portfolio})`] : []),
           '',
         ]
       : []),

@@ -16,10 +16,7 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
 
 <section class="coming-soon page" id="coming-soon">
   <p class="coming-soon__quip">
-    {
-      comingSoon.message ??
-        'Thoughtful things take time\u2026 in the meantime, visit my temporary portfolio site.'
-    }
+    {comingSoon.message ?? SITE.comingSoonMessage}
   </p>
 
   {
