@@ -97,7 +97,13 @@ export class SiteStack extends Stack {
         : undefined,
       defaultBehavior: {
         // withOriginAccessControl, not the legacy origin access identity.
-        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
+        // LIST as well as the default READ: without it S3 answers a missing key with
+        // 403, not 404, so the error page below never matched and visitors got
+        // S3's raw AccessDenied XML. It exposes no listing: the bucket root is
+        // index.html, and the cache policy forwards no query string.
+        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket, {
+          originAccessLevels: [cloudfront.AccessLevel.READ, cloudfront.AccessLevel.LIST],
+        }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         responseHeadersPolicy: headers,
