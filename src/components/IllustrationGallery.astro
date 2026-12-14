@@ -34,11 +34,12 @@ const at = (index: number) => items[(index + items.length) % items.length]!;
             aria-label={`Illustration ${item.number}`}
             data-illustration={item.slug}
           >
-            <span
-              class="illustrations__drawing"
-              style={{ '--illustration-url': `url("${item.url}")` }}
-              aria-hidden="true"
-            />
+            <span class="illustrations__frame" aria-hidden="true">
+              <span
+                class="illustrations__drawing"
+                style={{ '--illustration-url': `url("${item.url}")` }}
+              />
+            </span>
             <span class="illustrations__number" aria-hidden="true">
               {item.number}
             </span>
@@ -137,6 +138,16 @@ const at = (index: number) => items[(index + items.length) % items.length]!;
     display: block;
     position: relative;
     aspect-ratio: 1;
+  }
+  /*
+   * The frame's size comes from the card, not its contents, so content-visibility
+   * can skip an offscreen drawing without moving anything; skipped, its mask is
+   * not fetched. Without it the grid loaded all 42 drawings at once.
+   */
+  .illustrations__frame {
+    position: absolute;
+    inset: 0;
+    content-visibility: auto;
   }
   .illustrations__drawing,
   .lightbox__drawing {

@@ -16,10 +16,7 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
 
 <section class="coming-soon page" id="coming-soon">
   <p class="coming-soon__quip">
-    {
-      comingSoon.message ??
-        'Thoughtful things take time\u2026 in the meantime, visit my temporary portfolio site.'
-    }
+    {comingSoon.message ?? SITE.comingSoonMessage}
   </p>
 
   {
@@ -120,6 +117,16 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
   .coming-soon {
     min-height: var(--lab-section-height, 100svh);
     gap: 2rem;
+  }
+  /*
+   * The side nav is fixed at mid-height on the left, and on a phone the centred
+   * text runs under its rules as it scrolls past. Padding both sides by the nav's
+   * width (SideNav.astro, touch size) keeps the text centred and clear of it.
+   */
+  @media (max-width: 40rem) {
+    .coming-soon {
+      padding-inline: 4.5rem;
+    }
   }
   .coming-soon__quip {
     max-width: 22ch;

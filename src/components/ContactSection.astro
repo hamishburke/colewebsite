@@ -57,6 +57,13 @@ const { contact, seo } = await getSiteSettings();
     display: grid;
     gap: 0.5rem;
     font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  /* Clear of the side nav's rules, as in ComingSoon.astro; the title may pass under. */
+  @media (max-width: 40rem) {
+    .contact__list {
+      max-width: calc(100vw - 9rem);
+    }
   }
   .contact__list a {
     text-decoration: underline;

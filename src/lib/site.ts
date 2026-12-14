@@ -34,6 +34,9 @@ export const SITE = {
    * subdomain of ours, so it keeps working whoever holds the apex.
    */
   temporaryPortfolio: 'https://colejanderson.myportfolio.com/' as string | null,
+  /** The coming-soon quip when site settings has none. */
+  comingSoonMessage:
+    'Thoughtful things take time\u2026 in the meantime, visit my temporary portfolio site.',
   /** Facts for the Person JSON-LD that no CMS field holds. */
   person: {
     gender: 'Male',

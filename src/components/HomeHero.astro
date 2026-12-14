@@ -13,7 +13,7 @@
  */
 import SiteLab from '~/components/SiteLab.astro';
 import { getSketches } from '~/lib/contentful';
-import { HERO_PHRASES } from '~/lib/hero';
+import { HERO_PHRASES, SKETCH_LOOKAHEAD } from '~/lib/hero';
 import { INTRO_FRAME, INTRO_LAYERS } from '~/lib/hero/intro-art';
 import { LAB_ENABLED } from '~/lib/lab/controls';
 
@@ -43,11 +43,17 @@ const sketches = await getSketches();
         ))
       }
       {
-        sketches.map(({ slug, url }) => (
+        /*
+         * Only the first few carry their mask; home-hero.ts gives the rest theirs
+         * a few turns ahead. With every mask set up front the homepage fetched all
+         * 42 drawings (1.6 MB) during the intro, before most could be seen.
+         */
+        sketches.map(({ slug, url }, i) => (
           <div
             class="hero__sketch"
             data-sketch={slug}
-            style={{ '--hero-art': `url("${url}")` }}
+            data-art={url}
+            style={i < SKETCH_LOOKAHEAD ? { '--hero-art': `url("${url}")` } : undefined}
           />
         ))
       }

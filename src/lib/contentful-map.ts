@@ -262,7 +262,7 @@ export function toSiteSettings(entry: unknown): SiteSettings | null {
       description: orNull(raw.fields.metaDescription),
       shareImage: toImage(raw.fields.shareImage),
       jobTitle: orNull(raw.fields.jobTitle),
-      profiles: toStrings(raw.fields.profiles),
+      profiles: toProfiles(raw.fields.profiles),
     },
     contact: {
       email: orNull(raw.fields.contactEmail),
@@ -276,6 +276,36 @@ export function toSiteSettings(entry: unknown): SiteSettings | null {
     },
     theme: toSiteTheme(raw.fields),
   };
+}
+
+/**
+ * Each profile becomes an href and a `new URL()` in ContactSection, so one that is
+ * not a URL took the whole production build down with "Invalid URL", naming no
+ * field. The field is a free tag editor, and "instagram.com/cole" is the likely
+ * slip: a missing scheme gets https, anything else is dropped with a warning.
+ */
+function toProfiles(value: unknown): string[] {
+  return toStrings(value).flatMap((text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return [];
+    const candidate = /^[a-z][a-z\d+.-]*:/i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    try {
+      const url = new URL(candidate);
+      if (
+        (url.protocol === 'https:' || url.protocol === 'http:') &&
+        url.hostname.includes('.')
+      )
+        return [url.href];
+    } catch {
+      // Reported below.
+    }
+    console.warn(
+      `[contentful] Ignoring profile link ${JSON.stringify(text)} — it is not a web address.`,
+    );
+    return [];
+  });
 }
 
 /** Rendered as an href, so anything but an https URL is dropped, not linked. */
