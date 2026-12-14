@@ -77,6 +77,12 @@ const sketches = await getSketches();
     position: relative;
     height: 100vh;
     height: 100svh;
+    /*
+     * The portrait frame is wider than the screen. Unclipped, the link's copy of
+     * it widens a phone's layout viewport, and the fixed stage then centres the
+     * drawing on that instead of on the screen.
+     */
+    overflow: clip;
     color: var(--lab-ink, #f2f0f0);
   }
   .hero__title {
@@ -116,10 +122,7 @@ const sketches = await getSketches();
   /* Portrait: crop the frame's empty sides so the drawing is not postage-stamp. */
   @media (max-aspect-ratio: 1/1) {
     .hero__frame {
-      --frame-width: calc(150vw * var(--lab-hero-art-size, 1));
-      width: var(--frame-width);
-      /* The star, not the frame, sits mid-screen: it is 73 frame px left of centre. */
-      translate: calc(-50% + var(--frame-width) * 73 / 1512) -50%;
+      width: calc(150vw * var(--lab-hero-art-size, 1));
     }
   }
   .hero__layer {
