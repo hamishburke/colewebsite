@@ -27,8 +27,8 @@ export const SITE = {
   locale: 'en_NZ',
   /** Drives the Person JSON-LD when site settings names no other. */
   jobTitle: 'Designer | Photographer',
-  /** Site settings supplies these now; each becomes a sameAs link. */
-  profiles: [] as string[],
+  /** Public profiles when site settings lists none. Each is also a sameAs link. */
+  profiles: ['https://www.instagram.com/exee_cjand'] as string[],
   /**
    * Where the coming-soon page sends people: Adobe's own address, not a
    * subdomain of ours, so it keeps working whoever holds the apex.
