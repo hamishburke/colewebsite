@@ -1,4 +1,5 @@
 ---
+import Icon from '~/components/Icon.astro';
 import { getSiteSettings } from '~/lib/contentful';
 import { SITE } from '~/lib/site';
 
@@ -15,20 +16,19 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
 ---
 
 <section class="coming-soon page" id="coming-soon">
+  <h2 class="coming-soon__title">Coming soon</h2>
   <p class="coming-soon__quip">
     {comingSoon.message ?? SITE.comingSoonMessage}
   </p>
 
   {
-    portfolio ? (
+    portfolio && (
       <a class="coming-soon__portfolio" href={portfolio}>
-        <span class="slot">[Cole's icon / gif]</span>
         <span>Temporary portfolio</span>
+        <span class="icon-control" aria-hidden="true">
+          <Icon name="arrow-right" />
+        </span>
       </a>
-    ) : (
-      <span class="coming-soon__portfolio slot">
-        [button to Adobe Portfolio · Cole's icon / gif]
-      </span>
     )
   }
 
@@ -47,7 +47,14 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
             required
             placeholder="you@example.com"
           />
-          <button type="submit">Submit</button>
+          <button
+            class="icon-control"
+            type="submit"
+            aria-label="Notify me"
+            title="Notify me"
+          >
+            <Icon name="arrow-right" />
+          </button>
         </div>
         {/* Honeypot: hidden from people and from assistive tech, filled in by bots. */}
         <div class="notify__trap" aria-hidden="true">
@@ -60,10 +67,10 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
             autocomplete="off"
           />
         </div>
-        <p class="notify__error" data-notify-error hidden>
+        <p class="notify__error" role="alert" data-notify-error hidden>
           That didn't go through. Try again in a moment.
         </p>
-        <p class="notify__done" data-notify-done hidden>
+        <p class="notify__done" role="status" data-notify-done hidden>
           I'll let you know (hopefully soon).
         </p>
       </form>
@@ -116,42 +123,88 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
 <style>
   .coming-soon {
     min-height: var(--lab-section-height, 100svh);
-    gap: 2rem;
+    gap: 2.5rem;
+    font-family: Arial, sans-serif;
   }
-  /*
-   * The side nav is fixed at mid-height on the left, and on a phone the centred
-   * text runs under its rules as it scrolls past. Padding both sides by the nav's
-   * width (SideNav.astro, touch size) keeps the text centred and clear of it.
-   */
-  @media (max-width: 40rem) {
-    .coming-soon {
-      padding-inline: 4.5rem;
-    }
-  }
+  .coming-soon__title,
   .coming-soon__quip {
-    max-width: 22ch;
     margin: 0;
     font-family: var(--display-font);
     font-weight: var(--lab-display-weight, 900);
-    font-size: clamp(1.5rem, 5vw, 3.5rem);
-    line-height: 1.1;
     letter-spacing: var(--lab-display-tracking, -0.045em);
   }
+  /* The same word size as DESIGN, PHOTOGRAPHY and CONTACT ME. */
+  .coming-soon__title {
+    font-size: calc(clamp(1.5rem, 11vw, 16rem) * var(--lab-word-scale, 1));
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .coming-soon__quip {
+    max-width: 26ch;
+    font-size: clamp(1.25rem, 2.2vw, 2.25rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .coming-soon__portfolio,
+  .notify__label {
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
   .coming-soon__portfolio {
-    display: grid;
-    gap: 0.5rem;
-    justify-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .coming-soon__portfolio:hover .icon-control {
+    color: var(--lab-accent, #0f5c8c);
+    border-color: currentColor;
+  }
+  .coming-soon__portfolio:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 6px;
   }
   .notify {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.75rem;
     justify-items: center;
+    width: min(100%, 22rem);
   }
   .notify__row {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+  }
+  .notify__row input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    /* Below 16px, iOS zooms the page when the field takes focus. */
+    font:
+      16px/1.5 Arial,
+      sans-serif;
+  }
+  .notify__row input::placeholder {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .notify__row input:focus-visible,
+  .notify__row button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  .notify__error,
+  .notify__done {
+    margin: 0;
+    font-size: 1rem;
   }
   .notify__trap {
     position: absolute;
@@ -162,5 +215,16 @@ const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefi
   }
   [hidden] {
     display: none !important;
+  }
+  /*
+   * The side nav is fixed at mid-height on the left, and on a phone the centred
+   * text runs under its rules as it scrolls past. Keeping the text the nav's width
+   * (SideNav.astro, touch size) in from both sides leaves it centred and clear; the
+   * title may pass under, as in ContactSection.astro.
+   */
+  @media (max-width: 40rem) {
+    .coming-soon > :not(.coming-soon__title) {
+      max-width: calc(100vw - 9rem);
+    }
   }
 </style>
