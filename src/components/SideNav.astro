@@ -3,7 +3,8 @@
  * A line menu, from Cole's mock-up: one rule per section, left-anchored, whose
  * lengths make a wave. At rest the wave sits on the scroll position and rolls as
  * the page moves; on hover the menu expands to show labels above the rules and
- * the wave follows the pointer, with the rule under it in orange. Hidden while
+ * the wave follows the pointer, with the rule under it at full strength (Cole's
+ * orange disappeared against the blue, and against the orange contact section). Hidden while
  * the hero is on screen.
  */
 const items = [
@@ -160,11 +161,16 @@ const items = [
 
 <style>
   .side-nav {
-    --side-nav-width: 5rem;
+    --side-nav-left: 1.5rem;
+    /*
+     * The widest section title leaves about 11.5vw each side, and a rule reaches
+     * 0.8 of its width at the crest of the wave, so this stops short of the title.
+     */
+    --side-nav-width: min(5rem, (10vw - var(--side-nav-left)) / 0.8);
     position: fixed;
     z-index: 5;
     top: 50%;
-    left: 1.5rem;
+    left: var(--side-nav-left);
     transform: translateY(-50%);
   }
   /* Before the script runs, and until the rules are fully drawn. */
@@ -207,15 +213,24 @@ const items = [
     transform-origin: left;
     transition: background-color 150ms ease;
   }
-  .side-nav:hover ul,
-  .side-nav:focus-within ul {
+  .side-nav:has(:focus-visible) ul {
     gap: 1rem;
   }
-  .side-nav:hover .side-nav__label,
-  .side-nav:focus-within .side-nav__label {
+  .side-nav:has(:focus-visible) .side-nav__label {
     max-height: 1.5em;
     margin-bottom: 0.4rem;
     opacity: 1;
+  }
+  /* A tap leaves :hover behind on a phone, which held the labels open over the text. */
+  @media (hover: hover) {
+    .side-nav:hover ul {
+      gap: 1rem;
+    }
+    .side-nav:hover .side-nav__label {
+      max-height: 1.5em;
+      margin-bottom: 0.4rem;
+      opacity: 1;
+    }
   }
   .side-nav a[aria-current] .side-nav__label {
     font-weight: 700;
@@ -226,12 +241,11 @@ const items = [
   }
   .side-nav a[data-aimed] .side-nav__line,
   .side-nav a:focus-visible .side-nav__line {
-    background: #bf3706;
+    background: currentColor;
   }
   @media (hover: none) {
     .side-nav {
-      --side-nav-width: 3.5rem;
-      left: 0.75rem;
+      --side-nav-left: 0.5rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

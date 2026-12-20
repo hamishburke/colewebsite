@@ -1,8 +1,8 @@
 ---
 /*
  * Cole's "Hero Intro": on a fresh load the flower's pieces float in from out of
- * focus (the further a piece starts, the blurrier), settle in the middle, and
- * the "T 01" label blurs in. Then the sketches start switching in its place.
+ * focus (the further a piece starts, the blurrier) and settle in the middle, the
+ * "T 01" label among them. Then the sketches start switching in its place.
  * Scrolling the first screen pushes the drawing back and blurs it while the page
  * text rises over it.
  *
@@ -11,6 +11,7 @@
  * section, and without data-play (set by /scripts/hero-intro.js) the flower is
  * simply at rest.
  */
+import Icon from '~/components/Icon.astro';
 import SiteLab from '~/components/SiteLab.astro';
 import { getSketches } from '~/lib/contentful';
 import { HERO_PHRASES, SKETCH_LOOKAHEAD } from '~/lib/hero';
@@ -63,6 +64,13 @@ const sketches = await getSketches();
     <a class="hero__link" href="/illustrations" aria-label="Explore all illustrations"
     ></a>
   </div>
+  <button
+    class="hero__play icon-control"
+    type="button"
+    aria-label="Play all illustrations"
+    title="Play all illustrations"
+    data-hero-play><Icon name="play" /></button
+  >
 </section>
 <script src="/scripts/hero-intro.js" is:inline></script>
 {LAB_ENABLED && <SiteLab />}
@@ -184,12 +192,39 @@ const sketches = await getSketches();
     outline: 2px solid currentColor;
     outline-offset: 4px;
   }
+  .hero__stage .hero__frame {
+    transition: scale 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .hero:has(.hero__link:hover) .hero__stage .hero__frame {
+      scale: 1.03;
+    }
+  }
+  /* Only while "Show on the homepage" holds a sketch; pressing it fades it out. */
+  .hero__play {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    translate: -50% 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease,
+      opacity 600ms ease,
+      visibility 0s 600ms;
+  }
+  .hero[data-held] .hero__play {
+    opacity: 1;
+    visibility: visible;
+  }
 
   /*
    * The landing sequence, only with data-play: pieces float in from Cole's last
    * frame, pushed further out (the lab's start distance), each blurred by how far
    * it starts. The star
-   * drifts up into focus with them, and the label blurs in once all have landed.
+   * drifts up into focus with them. The label sharpens while they are still
+   * moving: landing last, it read as the point of the sequence (Cole).
    */
   .hero[data-play] .hero__layer--heart,
   .hero[data-play] .hero__layer--tick {
@@ -203,9 +238,8 @@ const sketches = await getSketches();
     animation: hero-star-in calc(1.7s * var(--length)) cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .hero[data-play] .hero__layer--label {
-    /* After the last piece (index 9) has landed; home-hero.ts times the hand-over to this. */
-    animation: hero-label-in calc(0.8s * var(--length)) ease-out
-      calc((1.6s + 10 * var(--stagger)) * var(--length)) both;
+    animation: hero-label-in calc(1.2s * var(--length)) ease-out
+      calc((0.15s + 3 * var(--stagger)) * var(--length)) both;
   }
   @keyframes hero-float-in {
     from {
@@ -252,6 +286,13 @@ const sketches = await getSketches();
   @media (prefers-reduced-motion: reduce) {
     .hero[data-play] .hero__layer {
       animation: none;
+    }
+    .hero__stage .hero__frame,
+    .hero__play {
+      transition: none;
+    }
+    .hero:has(.hero__link:hover) .hero__stage .hero__frame {
+      scale: none;
     }
   }
 </style>

@@ -58,8 +58,12 @@ main > .wire.page {
   gap: 0.5em;
 }
 
-/* A single static layer behind the content, shared by every section and route. */
-body::before {
+/*
+ * A single static layer behind the content, shared by every section and route. The
+ * contact section's own ground covers it, so that section carries a copy.
+ */
+body::before,
+.contact::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -70,6 +74,10 @@ body::before {
   background-repeat: repeat;
   opacity: var(--site-texture-strength, 0.18);
   mix-blend-mode: var(--lab-texture-blend, normal);
+}
+
+.contact::before {
+  position: absolute;
 }
 
 @keyframes panel-exit {

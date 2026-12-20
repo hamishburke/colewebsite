@@ -120,7 +120,7 @@ const definition: MigrationFunction = (migration) => {
     helpText:
       'The line under the sketches on the homepage, before the link to your ' +
       'temporary portfolio. Leave it empty and it reads “Thoughtful things take ' +
-      'time… in the meantime, visit my temporary portfolio site.”',
+      'time… for now, visit my temporary portfolio site.”',
   });
 
   settings.createField('portfolioUrl', {

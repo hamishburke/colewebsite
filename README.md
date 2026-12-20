@@ -80,11 +80,11 @@ prerendered page with the lightbox already open; on the grid the same URLs are
 reached with `pushState`, and Back closes the lightbox without a page
 transition (`src/scripts/history-guard.js` explains why that needs a head
 script). "Show on the homepage" links to `/?illustration=<slug>`, which holds
-the rotation on that sketch.
+the rotation on that sketch until the visitor presses the play button.
 
 In a coming-soon build the homepage continues with `ComingSoon.astro` (Cole's
-message, the temporary-portfolio link and the notify-me form when
-`PUBLIC_SIGNUP_ENDPOINT` is set), `ContactSection.astro`, and `SideNav.astro`, a
+message and the temporary-portfolio link), `ContactSection.astro` (with the
+notify-me form when `PUBLIC_SIGNUP_ENDPOINT` is set), and `SideNav.astro`, a
 line menu that draws in once the hero has scrolled away.
 
 In development and noindex (test) builds, the bottom-right **Site lab** exposes

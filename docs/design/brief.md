@@ -87,8 +87,9 @@ field left empty. The muted grey, the hairlines and the empty-picture boxes are
 deliberately not slots — they are mixed off ground and ink, so re-grounding the
 site moves all three with it.
 
-Nothing uses either accent yet. The brief fixes that there are two of them; what
-each one does is the design round's decision.
+Blue is the site's ground. Orange is its second surface: the contact section and
+the square behind a drawing. Off-white reads on it (4.9:1), but orange against the
+blue is only about 1.3:1, so it does not work there for lines or text.
 
 ## Domain
 
