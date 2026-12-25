@@ -85,7 +85,9 @@ the rotation on that sketch until the visitor presses the play button.
 In a coming-soon build the homepage continues with `ComingSoon.astro` (Cole's
 message and the temporary-portfolio link), `ContactSection.astro` (with the
 notify-me form when `PUBLIC_SIGNUP_ENDPOINT` is set), and `SideNav.astro`, a
-line menu that draws in once the hero has scrolled away.
+line menu that draws in once the hero has scrolled away. Sections marked
+`data-snap` come to rest centred: `src/lib/snap.ts` for wheels and keys, CSS
+scroll-snap in `site.css` for touch.
 
 In development and noindex (test) builds, the bottom-right **Site lab** exposes
 the hero, type, colour, layout, motion and texture settings, written to URL

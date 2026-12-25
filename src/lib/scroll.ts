@@ -1,7 +1,9 @@
 import Lenis from 'lenis';
 import { labValues, onLabChange } from '~/lib/lab/state';
+import { attachSnap } from '~/lib/snap';
 
 let engine: Lenis | undefined;
+let detachSnap = () => {};
 const listeners = new Set<() => void>();
 export function onScrollFrame(listener: () => void) {
   listeners.add(listener);
@@ -27,13 +29,18 @@ export function glideTo(top: number) {
 }
 export function setupSmoothScroll() {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Touch scrolls natively, with CSS doing the snapping. Lenis would only add its
+  // own frame-by-frame glide for links, and CSS snaps each of those frames back.
+  const touch = matchMedia('(hover: none)');
   const destroy = () => {
+    detachSnap();
+    detachSnap = () => {};
     engine?.destroy();
     engine = undefined;
   };
   const start = () => {
     const { smoothScroll, scrollLerp } = labValues();
-    if (motion.matches || !smoothScroll) {
+    if (motion.matches || touch.matches || !smoothScroll) {
       destroy();
       return;
     }
@@ -47,6 +54,7 @@ export function setupSmoothScroll() {
         respectReducedMotion: true,
       });
       engine.on('scroll', () => listeners.forEach((listener) => listener()));
+      detachSnap = attachSnap(engine);
     }
     engine.resize();
     engine.scrollTo(window.scrollY, { immediate: true, force: true });
@@ -56,6 +64,7 @@ export function setupSmoothScroll() {
   document.addEventListener('astro:before-preparation', destroy);
   document.addEventListener('astro:page-load', start);
   motion.addEventListener('change', start);
+  touch.addEventListener('change', start);
   onLabChange((_, changed) => {
     if (!changed.includes('smoothScroll') && !changed.includes('scrollLerp')) return;
     destroy();

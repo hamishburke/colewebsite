@@ -58,6 +58,30 @@ main > .wire.page {
   gap: 0.5em;
 }
 
+/*
+ * Touch only; src/lib/snap.ts does the same for wheels and keys. The snap area is a
+ * screen-high box in the middle of the section, not the section: a browser may rest
+ * anywhere inside an area taller than the screen, which these sections are.
+ */
+@media (hover: none) and (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+  html:has([data-snap]) {
+    scroll-snap-type: y mandatory;
+  }
+  [data-snap] {
+    position: relative;
+  }
+  [data-snap]::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 50svh);
+    left: 0;
+    width: 1px;
+    height: 100svh;
+    pointer-events: none;
+    scroll-snap-align: center;
+  }
+}
+
 /* A single static layer behind the content, shared by every section and route. */
 body::before {
   content: '';

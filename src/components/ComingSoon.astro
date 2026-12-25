@@ -7,7 +7,7 @@ const { comingSoon } = await getSiteSettings();
 const portfolio = comingSoon.portfolioUrl ?? SITE.temporaryPortfolio;
 ---
 
-<section class="coming-soon page" id="coming-soon">
+<section class="coming-soon page" id="coming-soon" data-snap>
   <h2 class="coming-soon__title">Coming soon</h2>
   <p class="coming-soon__quip">
     {comingSoon.message ?? SITE.comingSoonMessage}
