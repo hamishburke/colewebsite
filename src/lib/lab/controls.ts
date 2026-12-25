@@ -299,7 +299,7 @@ export const LAB_CONTROLS = [
     tab: 'colour',
     group: 'Roles',
     label: 'Second colour',
-    hint: 'Contact section, the square behind an open drawing, and grid hover.',
+    hint: 'The square behind an open drawing, and behind a hovered one.',
     default: 'accentWarm',
   },
   {

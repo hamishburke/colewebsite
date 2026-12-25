@@ -87,8 +87,8 @@ field left empty. The muted grey, the hairlines and the empty-picture boxes are
 deliberately not slots — they are mixed off ground and ink, so re-grounding the
 site moves all three with it.
 
-Blue is the site's ground. Orange is its second surface: the contact section and
-the square behind a drawing. Off-white reads on it (4.9:1), but orange against the
+Blue is the site's ground. It stays the same all the way down the page.
+Orange is only the square behind a drawing. Off-white reads on it (4.9:1), but orange against the
 blue is only about 1.3:1, so it does not work there for lines or text.
 
 ## Domain
