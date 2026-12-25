@@ -37,9 +37,47 @@ main > .wire.page {
 .icon-control[hidden] {
   display: none;
 }
-.icon-control:hover {
-  color: var(--lab-accent, #0f5c8c);
+/*
+ * Orange is always a fill with off-white on it. On the blue it has 1.3:1 contrast,
+ * so an orange line, icon or word would disappear.
+ */
+.icon-control:active {
+  background: var(--lab-panel, #bf3706);
   border-color: currentColor;
+}
+@media (hover: hover) {
+  .icon-control:hover,
+  a:hover > .icon-control {
+    background: var(--lab-panel, #bf3706);
+    border-color: currentColor;
+  }
+}
+::selection {
+  background: var(--lab-panel, #bf3706);
+  color: #f2f0f0;
+}
+
+/* The same fill for words, wiping in from the left. */
+.highlight {
+  margin-inline: -0.35em;
+  padding: 0.15em 0.35em;
+  background: linear-gradient(var(--lab-panel, #bf3706), var(--lab-panel, #bf3706)) left /
+    0 100% no-repeat;
+  transition: background-size 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.highlight:active,
+[data-aimed] > .highlight {
+  background-size: 100% 100%;
+}
+@media (hover: hover) {
+  a.highlight:hover {
+    background-size: 100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .highlight {
+    transition: none;
+  }
 }
 .icon-control:disabled {
   opacity: 0.35;
@@ -56,6 +94,30 @@ main > .wire.page {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
+}
+
+/*
+ * Touch only; src/lib/snap.ts does the same for wheels and keys. The snap area is a
+ * screen-high box in the middle of the section, not the section: a browser may rest
+ * anywhere inside an area taller than the screen, which these sections are.
+ */
+@media (hover: none) and (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+  html:has([data-snap]) {
+    scroll-snap-type: y mandatory;
+  }
+  [data-snap] {
+    position: relative;
+  }
+  [data-snap]::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 50svh);
+    left: 0;
+    width: 1px;
+    height: 100svh;
+    pointer-events: none;
+    scroll-snap-align: center;
+  }
 }
 
 /* A single static layer behind the content, shared by every section and route. */

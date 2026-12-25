@@ -1,0 +1,165 @@
+---
+import Icon from '~/components/Icon.astro';
+
+/*
+ * Posts to an endpoint that step 3 of the release plan builds. Unset, the form
+ * is left out rather than shown and broken. CSP is `connect-src 'self'`, so the
+ * endpoint has to be served from this origin (a CloudFront behaviour), not a
+ * bare API Gateway or Lambda URL.
+ */
+const signupEndpoint = import.meta.env.PUBLIC_SIGNUP_ENDPOINT as string | undefined;
+---
+
+{
+  signupEndpoint && (
+    <form class="notify" method="post" action={signupEndpoint} data-notify>
+      <label class="notify__label" for="notify-email">
+        Notify me when the new site is ready
+      </label>
+      <div class="notify__row">
+        <input
+          id="notify-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          placeholder="you@example.com"
+        />
+        <button
+          class="icon-control"
+          type="submit"
+          aria-label="Notify me"
+          title="Notify me"
+        >
+          <Icon name="arrow-right" />
+        </button>
+      </div>
+      {/* Honeypot: hidden from people and from assistive tech, filled in by bots. */}
+      <div class="notify__trap" aria-hidden="true">
+        <label for="notify-website">Website</label>
+        <input
+          id="notify-website"
+          name="website"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+      <p class="notify__error" role="alert" data-notify-error hidden>
+        That didn't go through. Try again in a moment.
+      </p>
+      <p class="notify__done" role="status" data-notify-done hidden>
+        I'll let you know (hopefully soon).
+      </p>
+    </form>
+  )
+}
+
+<script>
+  function setupNotify() {
+    const form = document.querySelector<HTMLFormElement>('[data-notify]');
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = '';
+    const done = form.querySelector<HTMLElement>('[data-notify-done]')!;
+    const error = form.querySelector<HTMLElement>('[data-notify-error]')!;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      error.hidden = true;
+      try {
+        const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+        // CloudFront signs the request to the Lambda function URL with SigV4,
+        // and for a POST it cannot hash the body itself: the client must send
+        // the hash, or the URL rejects the signature with a 403.
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(body),
+        );
+        const hash = [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, '0'))
+          .join('');
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-amz-content-sha256': hash },
+          body,
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        for (const child of form.children)
+          if (child !== done) (child as HTMLElement).hidden = true;
+        done.hidden = false;
+      } catch {
+        error.hidden = false;
+        button.disabled = false;
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', setupNotify);
+</script>
+
+<style>
+  .notify {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: center;
+    width: min(100%, 22rem);
+  }
+  .notify__row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+  }
+  .notify__row input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    /* Below 16px, iOS zooms the page when the field takes focus. */
+    font:
+      16px/1.5 Arial,
+      sans-serif;
+  }
+  .notify__row input::placeholder {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .notify__row input:focus-visible,
+  .notify__row button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  .notify__error,
+  .notify__done {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .notify__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .notify__label {
+    text-wrap: balance;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  /* Clear of the side nav's rules, as in ComingSoon.astro. */
+  @media (max-width: 40rem) {
+    .notify {
+      max-width: calc(100vw - 9rem);
+    }
+  }
+</style>

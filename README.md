@@ -64,7 +64,9 @@ traced flower in `src/lib/hero/intro-art.ts` floats in piece by piece;
 `public/scripts/hero-intro.js` sets `data-play` before first paint, and a
 client-side return to `/` skips it. Once it lands, the sketches take over and
 rotate (`HERO_ROTATION` in `src/lib/hero.ts`: 0.3 s, 1 s with reduced motion),
-pausing while the hero is off screen or the tab is hidden. Each sketch's drawing
+pausing while the hero is off screen or the tab is hidden. Once per visitor, ever,
+"break it!" flashes for 80 ms beside them (`src/lib/hero/flash.ts`); `/?breakit`
+replays it on dev and test builds. Each sketch's drawing
 is fetched four turns ahead of its slot, not all at once. Scrolling the first
 screen pushes the pinned drawing back and blurs it. The visible heading is the
 art; "I am human" is a hidden `h1`.
@@ -80,12 +82,14 @@ prerendered page with the lightbox already open; on the grid the same URLs are
 reached with `pushState`, and Back closes the lightbox without a page
 transition (`src/scripts/history-guard.js` explains why that needs a head
 script). "Show on the homepage" links to `/?illustration=<slug>`, which holds
-the rotation on that sketch.
+the rotation on that sketch until the visitor presses the play button.
 
 In a coming-soon build the homepage continues with `ComingSoon.astro` (Cole's
-message, the temporary-portfolio link and the notify-me form when
-`PUBLIC_SIGNUP_ENDPOINT` is set), `ContactSection.astro`, and `SideNav.astro`, a
-line menu that draws in once the hero has scrolled away.
+message and the temporary-portfolio link), `ContactSection.astro` (with the
+notify-me form when `PUBLIC_SIGNUP_ENDPOINT` is set), and `SideNav.astro`, a
+line menu that draws in once the hero has scrolled away. Sections marked
+`data-snap` come to rest centred: `src/lib/snap.ts` for wheels and keys, CSS
+scroll-snap in `site.css` for touch.
 
 In development and noindex (test) builds, the bottom-right **Site lab** exposes
 the hero, type, colour, layout, motion and texture settings, written to URL

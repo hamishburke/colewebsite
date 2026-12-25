@@ -28,15 +28,15 @@ const description = settings.seo.description ?? SITE.description;
       <ComingSoon />
     ) : (
       <>
-        <a class="home-section home-word" id="design" href="/design">
+        <a class="home-section home-word" id="design" href="/design" data-snap>
           <span>DESIGN</span>
         </a>
 
-        <a class="home-section home-word" id="photography" href="/photography">
+        <a class="home-section home-word" id="photography" href="/photography" data-snap>
           <span>PHOTOGRAPHY</span>
         </a>
 
-        <section class="page">
+        <section class="page" data-snap>
           <span class="wire-label">What makes me human</span>
           <div class="slot slot--hero">[about]</div>
         </section>
@@ -48,7 +48,7 @@ const description = settings.seo.description ?? SITE.description;
     COMING_SOON ? (
       <ContactSection />
     ) : (
-      <footer class="home-section" id="contact">
+      <footer class="home-section" id="contact" data-snap>
         <a class="home-word" href="/contact">
           CONTACT ME
         </a>

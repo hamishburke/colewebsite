@@ -1,48 +1,58 @@
 ---
+import NotifyForm from '~/components/NotifyForm.astro';
 import { getSiteSettings } from '~/lib/contentful';
 
 const { contact, seo } = await getSiteSettings();
 ---
 
-<section class="contact page" id="contact">
+<section class="contact page" id="contact" data-snap>
   <h2 class="contact__title">Contact me</h2>
   <ul class="bare contact__list">
     {
       contact.email && (
         <li>
-          <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          <a class="highlight" href={`mailto:${contact.email}`}>
+            {contact.email}
+          </a>
         </li>
       )
     }
     {
       contact.phone && (
         <li>
-          <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}>{contact.phone}</a>
+          <a class="highlight" href={`tel:${contact.phone.replace(/\s+/g, '')}`}>
+            {contact.phone}
+          </a>
         </li>
       )
     }
     {
       contact.cvUrl && (
         <li>
-          <a href={contact.cvUrl}>CV</a>
+          <a class="highlight" href={contact.cvUrl}>
+            CV
+          </a>
         </li>
       )
     }
     {
       seo.profiles.map((profile) => (
         <li>
-          <a href={profile} rel="me">
+          <a class="highlight" href={profile} rel="me">
             {new URL(profile).hostname.replace(/^www\./, '')}
           </a>
         </li>
       ))
     }
   </ul>
+  <NotifyForm />
 </section>
 
 <style>
   .contact {
     min-height: var(--lab-section-height, 100svh);
+    gap: 2.5rem;
+    font-family: Arial, sans-serif;
   }
   .contact__title {
     margin: 0;

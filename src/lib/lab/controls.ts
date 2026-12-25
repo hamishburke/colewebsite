@@ -294,11 +294,12 @@ export const LAB_CONTROLS = [
   },
   {
     kind: 'swatch',
-    key: 'illustrationHover',
-    param: 'illustrationHover',
+    key: 'panel',
+    param: 'panel',
     tab: 'colour',
     group: 'Roles',
-    label: 'Illustration hover',
+    label: 'Second colour',
+    hint: 'The square behind an open drawing, and behind a hovered one.',
     default: 'accentWarm',
   },
   {
@@ -320,7 +321,7 @@ export const LAB_CONTROLS = [
     min: 10,
     max: 300,
     step: 5,
-    default: 135,
+    default: 105,
     unit: 'svh',
   },
   {
@@ -469,7 +470,7 @@ export function labCustomProperties(values: LabValues): Record<string, string> {
     '--lab-ground': swatchHex(values.ground),
     '--lab-ink': swatchHex(values.ink),
     '--lab-illustration': swatchHex(values.illustration),
-    '--lab-illustration-hover': swatchHex(values.illustrationHover),
+    '--lab-panel': swatchHex(values.panel),
     '--lab-accent': swatchHex(values.accent),
     '--lab-hero-art-size': String(values.heroArtSize),
     '--lab-intro-length': String(values.introLength),
@@ -481,7 +482,7 @@ export function labCustomProperties(values: LabValues): Record<string, string> {
     '--lab-transition-easing': EASINGS.find(
       ({ value }) => value === values.transitionEasing,
     )!.css,
-    '--site-texture-size': `${256 * values.backgroundScale}px`,
+    '--site-texture-size': `${512 * values.backgroundScale}px`,
     '--site-texture-strength': String(values.backgroundStrength),
     '--lab-texture-blend': values.backgroundBlend,
   };

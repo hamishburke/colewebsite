@@ -1,4 +1,5 @@
 import { SKETCH_LOOKAHEAD } from '~/lib/hero';
+import { setupHeroFlash } from '~/lib/hero/flash';
 import type { LabKey } from '~/lib/lab/controls';
 import { labValues, onLabChange } from '~/lib/lab/state';
 
@@ -15,13 +16,12 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
- * When HomeHero's CSS sequence ends: the label starts 1.6s plus ten staggers in
- * and takes 0.8s, all stretched by the length, and it always lands after the
- * last piece does.
+ * When HomeHero's CSS sequence ends: the last piece (index 9) starts 0.15s plus
+ * nine staggers in and takes 1.9s, all stretched by the length.
  */
 function introMs() {
   const { introLength, introStagger, introHold } = labValues();
-  return ((1.6 + 0.8) * 1000 + 10 * introStagger) * introLength + introHold * 1000;
+  return ((0.15 + 1.9) * 1000 + 9 * introStagger) * introLength + introHold * 1000;
 }
 
 let cleanup = () => {};
@@ -110,11 +110,13 @@ export function setupHomeHero() {
 
   warm(current);
 
-  // Arriving from the gallery's "Show on the homepage" holds that illustration.
-  const paused = selected >= 0;
+  // Arriving from the gallery's "Show on the homepage" holds that illustration
+  // until the visitor presses play.
+  let paused = selected >= 0;
   if (paused) {
     show();
     hero.dataset.rotating = '';
+    hero.dataset.held = '';
   }
   let timer: number | undefined;
   let landing: number | undefined;
@@ -144,6 +146,31 @@ export function setupHomeHero() {
     }, introMs());
   };
   if (!landed) land();
+
+  hero.querySelector('[data-hero-play]')?.addEventListener(
+    'click',
+    () => {
+      paused = false;
+      delete hero.dataset.held;
+      // Otherwise a refresh would hold the same sketch again.
+      const url = new URL(location.href);
+      url.searchParams.delete('illustration');
+      history.replaceState(history.state, '', url);
+      schedule();
+    },
+    { signal },
+  );
+
+  setupHeroFlash(
+    hero,
+    () =>
+      landed &&
+      !paused &&
+      !motion.matches &&
+      !document.hidden &&
+      scrollY < hero.offsetHeight * 0.1,
+    signal,
+  );
 
   // The lab replays the intro on any change to it, once the slider settles.
   let replaying: number | undefined;
