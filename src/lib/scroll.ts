@@ -95,7 +95,12 @@ export function setupSmoothScroll() {
       const target = document.getElementById(id);
       if (!target) return;
       event.preventDefault();
-      glideTo(target.getBoundingClientRect().top + window.scrollY);
+      const box = target.getBoundingClientRect();
+      // The homepage's sections are taller than the screen with their content in
+      // the middle, so their top edge is the wrong place for the side nav to stop.
+      const inset =
+        link.dataset.scrollAlign === 'center' ? (box.height - innerHeight) / 2 : 0;
+      glideTo(box.top + window.scrollY + inset);
       history.replaceState(history.state, '', url);
     },
     { capture: true },

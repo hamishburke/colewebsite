@@ -1,11 +1,13 @@
 ---
 /*
- * A line menu, from Cole's mock-up: one rule per section, left-anchored, whose
- * lengths make a wave. At rest the wave sits on the scroll position and rolls as
- * the page moves; on hover the menu expands to show labels above the rules and
- * the wave follows the pointer, with the rule under it at full strength (Cole's
- * orange disappeared against the blue). Hidden while
- * the hero is on screen.
+ * A line menu, from Cole's mock-up: a label and a rule per section, the rules'
+ * lengths making a wave that rolls as the page scrolls or follows the pointer. At
+ * rest they sit flat, with the current section at full strength (Cole's orange
+ * disappeared against the blue). It draws in as the hero leaves.
+ *
+ * The labels always show from 64rem up. Below that the headings run too close to
+ * the edge to sit beside them, so only the rules show (Cole: it overlapped the text
+ * on a phone).
  */
 const items = [
   { id: 'hero', label: 'Home' },
@@ -19,7 +21,7 @@ const items = [
     {
       items.map(({ id, label }) => (
         <li>
-          <a href={`#${id}`} data-side-nav-link={id}>
+          <a href={`#${id}`} data-side-nav-link={id} data-scroll-align="center">
             <span class="side-nav__label">{label}</span>
             <span class="side-nav__line" aria-hidden="true" />
           </a>
@@ -32,224 +34,242 @@ const items = [
 <script>
   // Rule length as a fraction of its full width: BASE everywhere, up to
   // BASE + PEAK at the crest, falling off over about one item either side.
-  // The wave exists only while something moves: scrolling, or a pointer over the
-  // menu. Once the page is still, the rules settle flat (Cole's "stationary").
-  const BASE = 0.5;
-  const PEAK = 0.3;
+  const BASE = 0.6;
+  const PEAK = 0.4;
   const SPREAD = 0.8;
-  const SETTLE_AFTER_MS = 200;
-  // Leaving the hero draws the rules out from the left one after another, tied
-  // to scroll position rather than a timed fade, so scrolling back retracts them
-  // in reverse and a half-scrolled hero shows a half-drawn menu.
+  const SETTLE_AFTER_MS = 120;
+  // Leaving the hero draws the items in one after another, tied to scroll
+  // position rather than a timed fade, so scrolling back retracts them in reverse.
   const REVEAL_FROM = 0.25;
   const REVEAL_TO = 0.8;
   const STAGGER = 0.35;
+  // Time constants in ms: how long each value takes to cover most of the way.
+  const FOLLOW = 90;
+  const RISE = 100;
+  const FALL = 320;
+  const REVEAL = 60;
   const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
   const smooth = (x: number) => x * x * (3 - 2 * x);
 
+  let cleanup = () => {};
+  document.addEventListener('astro:before-swap', () => cleanup());
+
   function setupSideNav() {
+    cleanup();
     const nav = document.querySelector<HTMLElement>('[data-side-nav]');
-    if (!nav || nav.dataset.ready) return;
-    nav.dataset.ready = '';
+    if (!nav) return;
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-side-nav-link]')];
-    const lines = links.map((link) =>
-      link.querySelector<HTMLElement>('.side-nav__line')!,
-    );
     const sections = links.map((link) =>
       document.getElementById(link.dataset.sideNavLink!),
     );
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let pointer: number | null = null;
-    let crest = 0;
-    let energy = 0;
-    let lastScroll = -Infinity;
-    let frame = 0;
+    const last = links.length - 1;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const controller = new AbortController();
+    const { signal } = controller;
 
     // Fractional index of the section under the middle of the viewport, so the
     // wave moves continuously between items instead of jumping.
-    const scrollCrest = () => {
+    const scrollPosition = () => {
       const middle = innerHeight / 2;
-      for (let i = 0; i < sections.length; i++) {
-        const box = sections[i]?.getBoundingClientRect();
-        if (box && box.top <= middle && box.bottom > middle)
-          return i + (middle - box.top) / box.height - 0.5;
+      for (const [i, section] of sections.entries()) {
+        const box = section?.getBoundingClientRect();
+        if (box && box.bottom > middle)
+          return Math.min(last, Math.max(0, i + (middle - box.top) / box.height - 0.5));
       }
-      return sections.length - 1;
+      return last;
     };
 
-    const pointerCrest = (y: number) => {
-      const centres = lines.map((line) => {
-        const box = line.getBoundingClientRect();
-        return box.top + box.height / 2;
-      });
-      let previous = -Infinity;
-      for (const [i, centre] of centres.entries()) {
+    const pointerPosition = (y: number) => {
+      let previous = 0;
+      for (const [i, link] of links.entries()) {
+        const box = link.getBoundingClientRect();
+        const centre = box.top + box.height / 2;
         if (y <= centre)
           return i === 0 ? 0 : i - 1 + (y - previous) / (centre - previous);
         previous = centre;
       }
-      return centres.length - 1;
+      return last;
     };
 
-    const draw = () => {
-      const target = pointer === null ? scrollCrest() : pointerCrest(pointer);
-      crest = still ? target : crest + (target - crest) * 0.2;
-      const scrolling = performance.now() - lastScroll < SETTLE_AFTER_MS;
-      const wanted = pointer !== null || scrolling ? 1 : 0;
-      energy = still ? wanted : energy + (wanted - energy) * 0.12;
-      const position = scrollCrest();
-      const reveal = clamp01((position - REVEAL_FROM) / (REVEAL_TO - REVEAL_FROM));
-      lines.forEach((line, i) => {
-        const d = (i - crest) / SPREAD;
-        const drawn = smooth(
-          clamp01(reveal * (1 + STAGGER * (lines.length - 1)) - i * STAGGER),
-        );
-        const length = BASE + PEAK * energy * Math.exp(-d * d);
-        line.style.transform = `scaleX(${length * drawn})`;
-        line.style.opacity = String(drawn);
-      });
+    const revealAt = (position: number) =>
+      clamp01((position - REVEAL_FROM) / (REVEAL_TO - REVEAL_FROM));
+
+    let pointer: number | null = null;
+    let focused = -1;
+    let crest = scrollPosition();
+    let shown = revealAt(crest);
+    let energy = 0;
+    let lastScroll = -Infinity;
+    let lastFrame = 0;
+    let frame = 0;
+
+    const draw = (now: number) => {
+      // Eased by elapsed time, not per frame: a 120 Hz screen ran it twice as fast.
+      const elapsed = lastFrame ? Math.min(64, now - lastFrame) : 16;
+      const ease = (from: number, to: number, ms: number) => {
+        const next = to + (from - to) * Math.exp(-elapsed / ms);
+        return motion.matches || Math.abs(to - next) < 0.002 ? to : next;
+      };
+      const position = scrollPosition();
+      const aimed =
+        pointer !== null ? pointerPosition(pointer) : focused >= 0 ? focused : null;
+      const target = aimed ?? position;
+      const scrolling = now - lastScroll < SETTLE_AFTER_MS;
+      const wanted = !motion.matches && (aimed !== null || scrolling) ? 1 : 0;
+      // Tabbing in from the hero has to show what has focus.
+      const reveal = focused >= 0 ? 1 : revealAt(position);
+      crest = ease(crest, target, FOLLOW);
+      energy = ease(energy, wanted, wanted ? RISE : FALL);
+      shown = ease(shown, reveal, REVEAL);
+
       const current = Math.round(position);
-      const hovered = pointer === null ? -1 : Math.round(crest);
+      const hovered = aimed === null ? -1 : Math.round(aimed);
       links.forEach((link, i) => {
+        const d = (i - crest) / SPREAD;
+        const drawn = smooth(clamp01(shown * (1 + STAGGER * last) - i * STAGGER));
+        const length = BASE + PEAK * energy * Math.exp(-d * d);
+        link.style.setProperty('--drawn', drawn.toFixed(4));
+        link.style.setProperty('--length', (length * drawn).toFixed(4));
         if (i === current) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
         link.toggleAttribute('data-aimed', i === hovered);
       });
-      nav.dataset.onHero = String(reveal < 0.9);
+      nav.toggleAttribute('data-shown', shown > 0.5);
+
       const moving =
-        scrolling ||
-        Math.abs(target - crest) > 0.001 ||
-        Math.abs(wanted - energy) > 0.001;
+        scrolling || crest !== target || energy !== wanted || shown !== reveal;
+      lastFrame = moving ? now : 0;
       frame = moving ? requestAnimationFrame(draw) : 0;
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(draw);
     };
 
-    const onMove = (event: PointerEvent) => {
-      pointer = event.clientY;
+    nav.addEventListener(
+      'pointermove',
+      (event) => {
+        // A tap would leave the wave stuck where the finger was.
+        if (event.pointerType === 'touch') return;
+        pointer = event.clientY;
+        schedule();
+      },
+      { signal },
+    );
+    nav.addEventListener(
+      'pointerleave',
+      () => {
+        pointer = null;
+        schedule();
+      },
+      { signal },
+    );
+    const onFocus = () => {
+      focused = links.findIndex((link) => link.matches(':focus-visible'));
       schedule();
     };
-    const onScroll = () => {
-      lastScroll = performance.now();
-      schedule();
-    };
-    const onLeave = () => {
-      pointer = null;
-      schedule();
-    };
-    nav.addEventListener('pointermove', onMove);
-    nav.addEventListener('pointerleave', onLeave);
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', schedule);
-    crest = scrollCrest();
+    nav.addEventListener('focusin', onFocus, { signal });
+    nav.addEventListener(
+      'focusout',
+      () => {
+        focused = -1;
+        schedule();
+      },
+      { signal },
+    );
+    addEventListener(
+      'scroll',
+      () => {
+        lastScroll = performance.now();
+        schedule();
+      },
+      { passive: true, signal },
+    );
+    addEventListener('resize', schedule, { signal });
+    motion.addEventListener('change', schedule, { signal });
     schedule();
 
-    document.addEventListener(
-      'astro:before-swap',
-      () => {
-        removeEventListener('scroll', onScroll);
-        removeEventListener('resize', schedule);
-        cancelAnimationFrame(frame);
-      },
-      { once: true },
-    );
+    cleanup = () => {
+      controller.abort();
+      cancelAnimationFrame(frame);
+    };
   }
   document.addEventListener('astro:page-load', setupSideNav);
 </script>
 
 <style>
   .side-nav {
-    --side-nav-left: 1.5rem;
+    --side-nav-left: 0.5rem;
     /*
-     * The widest section title leaves about 11.5vw each side, and a rule reaches
-     * 0.8 of its width at the crest of the wave, so this stops short of the title.
+     * The widest section title leaves about 11.5vw each side, and at the crest of
+     * the wave a rule is its full width, so this stops short of the title.
      */
-    --side-nav-width: min(5rem, (10vw - var(--side-nav-left)) / 0.8);
+    --side-nav-width: calc(10vw - var(--side-nav-left));
     position: fixed;
     z-index: 5;
     top: 50%;
     left: var(--side-nav-left);
     transform: translateY(-50%);
-  }
-  /* Before the script runs, and until the rules are fully drawn. */
-  .side-nav:not([data-on-hero]) {
-    opacity: 0;
-  }
-  .side-nav[data-on-hero='true'],
-  .side-nav:not([data-on-hero]) {
     pointer-events: none;
   }
-  .side-nav ul {
-    display: grid;
-    gap: 0.6rem;
-    transition: gap 250ms ease;
+  .side-nav[data-shown] {
+    pointer-events: auto;
   }
   .side-nav a {
     display: grid;
-    padding: 0.3rem 0;
+    width: var(--side-nav-width);
+    padding: 0.65rem 0;
     color: var(--lab-ink, #262626);
-    font: 500 0.85rem/1.1 var(--display-font, Arial, sans-serif);
+    font: 500 0.8rem/1.2 var(--display-font, Arial, sans-serif);
     letter-spacing: var(--lab-display-tracking, -0.02em);
+    white-space: nowrap;
   }
+  /* Still the link's name to a screen reader. */
   .side-nav__label {
-    /* Collapsed, the label takes no height, so the rules sit close together. */
-    max-height: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    opacity: 0;
-    transition:
-      max-height 250ms ease,
-      opacity 200ms ease,
-      margin 250ms ease;
+    clip-path: inset(50%);
   }
   /* Scaled, not resized, so the wave never reflows the labels. */
   .side-nav__line {
-    width: var(--side-nav-width);
     height: 2px;
-    border-radius: 1px;
     background: color-mix(in srgb, currentColor 40%, transparent);
-    transform: scaleX(0);
+    transform: scaleX(var(--length, 0));
     transform-origin: left;
-    transition: background-color 150ms ease;
+    transition: background-color 200ms ease;
   }
-  .side-nav:has(:focus-visible) ul {
-    gap: 1rem;
-  }
-  .side-nav:has(:focus-visible) .side-nav__label {
-    max-height: 1.5em;
-    margin-bottom: 0.4rem;
-    opacity: 1;
-  }
-  /* A tap leaves :hover behind on a phone, which held the labels open over the text. */
-  @media (hover: hover) {
-    .side-nav:hover ul {
-      gap: 1rem;
-    }
-    .side-nav:hover .side-nav__label {
-      max-height: 1.5em;
-      margin-bottom: 0.4rem;
-      opacity: 1;
-    }
-  }
-  .side-nav a[aria-current] .side-nav__label {
-    font-weight: 700;
-  }
-  .side-nav a[data-aimed] .side-nav__label,
-  .side-nav a:focus-visible .side-nav__label {
-    font-weight: 700;
-  }
-  .side-nav a[data-aimed] .side-nav__line,
-  .side-nav a:focus-visible .side-nav__line {
+  .side-nav a:is([aria-current], [data-aimed]) .side-nav__line {
     background: currentColor;
   }
-  @media (hover: none) {
+  .side-nav a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  @media (min-width: 64rem) {
     .side-nav {
-      --side-nav-left: 0.5rem;
+      --side-nav-left: 1.5rem;
+      --side-nav-width: 5.5rem;
+    }
+    .side-nav a {
+      gap: 0.45rem;
+    }
+    .side-nav__label {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      color: color-mix(in srgb, currentColor 80%, transparent);
+      opacity: var(--drawn, 0);
+      transform: translateX(calc((1 - var(--drawn, 0)) * -0.5rem));
+      transition: color 200ms ease;
+    }
+    .side-nav a:is([aria-current], [data-aimed]) .side-nav__label {
+      color: inherit;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .side-nav,
     .side-nav * {
       transition: none;
     }
