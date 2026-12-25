@@ -90,6 +90,7 @@ const at = (index: number) => items[(index + items.length) % items.length]!;
       <figcaption>
         <span data-lightbox-number>{current >= 0 ? items[current]!.number : ''}</span>
         <a
+          class="highlight"
           href={current >= 0 ? `/?illustration=${items[current]!.slug}` : '/'}
           data-lightbox-home>Show on the homepage</a
         >

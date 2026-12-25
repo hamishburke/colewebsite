@@ -11,28 +11,34 @@ const { contact, seo } = await getSiteSettings();
     {
       contact.email && (
         <li>
-          <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          <a class="highlight" href={`mailto:${contact.email}`}>
+            {contact.email}
+          </a>
         </li>
       )
     }
     {
       contact.phone && (
         <li>
-          <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}>{contact.phone}</a>
+          <a class="highlight" href={`tel:${contact.phone.replace(/\s+/g, '')}`}>
+            {contact.phone}
+          </a>
         </li>
       )
     }
     {
       contact.cvUrl && (
         <li>
-          <a href={contact.cvUrl}>CV</a>
+          <a class="highlight" href={contact.cvUrl}>
+            CV
+          </a>
         </li>
       )
     }
     {
       seo.profiles.map((profile) => (
         <li>
-          <a href={profile} rel="me">
+          <a class="highlight" href={profile} rel="me">
             {new URL(profile).hostname.replace(/^www\./, '')}
           </a>
         </li>

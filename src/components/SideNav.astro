@@ -2,8 +2,9 @@
 /*
  * A line menu, from Cole's mock-up: a label and a rule per section, the rules'
  * lengths making a wave that rolls as the page scrolls or follows the pointer. At
- * rest they sit flat, with the current section at full strength (Cole's orange
- * disappeared against the blue). It draws in as the hero leaves.
+ * rest they sit flat, with the current section at full strength. The
+ * item under the pointer fills with orange behind its label; as a line, Cole's
+ * orange disappeared against the blue. It draws in as the hero leaves.
  *
  * The labels always show from 64rem up. Below that the headings run too close to
  * the edge to sit beside them, so only the rules show (Cole: it overlapped the text
@@ -22,7 +23,7 @@ const items = [
       items.map(({ id, label }) => (
         <li>
           <a href={`#${id}`} data-side-nav-link={id} data-scroll-align="center">
-            <span class="side-nav__label">{label}</span>
+            <span class="side-nav__label highlight">{label}</span>
             <span class="side-nav__line" aria-hidden="true" />
           </a>
         </li>
@@ -263,7 +264,10 @@ const items = [
       color: color-mix(in srgb, currentColor 80%, transparent);
       opacity: var(--drawn, 0);
       transform: translateX(calc((1 - var(--drawn, 0)) * -0.5rem));
-      transition: color 200ms ease;
+      justify-self: start;
+      transition:
+        color 200ms ease,
+        background-size 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .side-nav a:is([aria-current], [data-aimed]) .side-nav__label {
       color: inherit;

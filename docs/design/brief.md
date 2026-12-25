@@ -88,7 +88,8 @@ deliberately not slots — they are mixed off ground and ink, so re-grounding th
 site moves all three with it.
 
 Blue is the site's ground. It stays the same all the way down the page.
-Orange is only the square behind a drawing. Off-white reads on it (4.9:1), but orange against the
+Orange is the square behind a drawing and the fill behind whatever is hovered,
+pressed or selected: buttons, links, nav labels. Off-white reads on it (4.9:1), but orange against the
 blue is only about 1.3:1, so it does not work there for lines or text.
 
 ## Domain
