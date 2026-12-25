@@ -321,7 +321,7 @@ export const LAB_CONTROLS = [
     min: 10,
     max: 300,
     step: 5,
-    default: 135,
+    default: 105,
     unit: 'svh',
   },
   {
