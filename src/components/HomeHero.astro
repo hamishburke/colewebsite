@@ -59,6 +59,7 @@ const sketches = await getSketches();
         ))
       }
     </div>
+    <span class="hero__flash" data-hero-flash></span>
   </div>
   <div class="hero__frame">
     <a class="hero__link" href="/illustrations" aria-label="Explore all illustrations"
@@ -199,6 +200,22 @@ const sketches = await getSketches();
     .hero:has(.hero__link:hover) .hero__stage .hero__frame {
       scale: 1.03;
     }
+  }
+  /* src/lib/hero/flash.ts. The words are here so find-in-page and search miss them. */
+  .hero__flash {
+    position: absolute;
+    bottom: 19%;
+    left: 17%;
+    rotate: -13deg;
+    visibility: hidden;
+    font: 600 clamp(0.95rem, 1.4vw, 1.35rem) / 1 var(--display-font);
+    letter-spacing: var(--lab-display-tracking, -0.045em);
+  }
+  .hero__flash::after {
+    content: 'break it!';
+  }
+  .hero__flash[data-on] {
+    visibility: visible;
   }
   /* Only while "Show on the homepage" holds a sketch; pressing it fades it out. */
   .hero__play {

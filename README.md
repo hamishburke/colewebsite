@@ -64,7 +64,9 @@ traced flower in `src/lib/hero/intro-art.ts` floats in piece by piece;
 `public/scripts/hero-intro.js` sets `data-play` before first paint, and a
 client-side return to `/` skips it. Once it lands, the sketches take over and
 rotate (`HERO_ROTATION` in `src/lib/hero.ts`: 0.3 s, 1 s with reduced motion),
-pausing while the hero is off screen or the tab is hidden. Each sketch's drawing
+pausing while the hero is off screen or the tab is hidden. Once per visitor, ever,
+"break it!" flashes for 80 ms beside them (`src/lib/hero/flash.ts`); `/?breakit`
+replays it on dev and test builds. Each sketch's drawing
 is fetched four turns ahead of its slot, not all at once. Scrolling the first
 screen pushes the pinned drawing back and blurs it. The visible heading is the
 art; "I am human" is a hidden `h1`.

@@ -1,4 +1,5 @@
 import { SKETCH_LOOKAHEAD } from '~/lib/hero';
+import { setupHeroFlash } from '~/lib/hero/flash';
 import type { LabKey } from '~/lib/lab/controls';
 import { labValues, onLabChange } from '~/lib/lab/state';
 
@@ -158,6 +159,17 @@ export function setupHomeHero() {
       schedule();
     },
     { signal },
+  );
+
+  setupHeroFlash(
+    hero,
+    () =>
+      landed &&
+      !paused &&
+      !motion.matches &&
+      !document.hidden &&
+      scrollY < hero.offsetHeight * 0.1,
+    signal,
   );
 
   // The lab replays the intro on any change to it, once the slider settles.
